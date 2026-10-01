@@ -133,6 +133,15 @@ const H_AJUSTES: Record<number, React.CSSProperties> = {
   106: { marginTop: '-25px' },
 };
 
+// Proporcion nativa de cada dibujo, medida sobre el archivo. Se usa para
+// que el bloque se escale entero sin deformarse: sin esto la imagen se
+// estira para llenar la ventana y el tunel sale achatado.
+const IMAGEN_RATIO: Record<string, string> = {
+  A: '1464 / 500',
+  G: '800 / 500',
+  H: '2117 / 743',
+}
+
 const GRID_CONFIG: Record<string, { columns: string; rows: string; posiciones: Record<number, string>; ajustes?: Record<number, React.CSSProperties> }> = {
   A: { columns: '3.3fr repeat(8, 1fr) 2.7fr', rows: 'repeat(7, 1fr)', posiciones: DEFAULT_POSICIONES },
   B: { columns: '3.3fr repeat(8, 1fr) 2.7fr', rows: 'repeat(7, 1fr)', posiciones: DEFAULT_POSICIONES },
@@ -279,13 +288,27 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
   }
 
   return (
-    <div className="relative w-full h-full">
+    <div className="relative w-full h-full flex items-center justify-center">
       {response !== null && (
         <Toast key={toastKey} message={response.message} variant={response.ok ? 'success' : 'error'} callback={clearMessage} />
       )}
+      {/*
+        La proporcion del dibujo se respeta con aspect-ratio en vez de
+        estirarlo. Antes el contenedor era w-full h-full y la imagen
+        object-fill, asi que en cualquier ventana con otra relacion de
+        aspecto el tunel salia achatado o estirado -- la H mide 2117x743,
+        casi tres veces mas ancha que alta, y la ventana rara vez lo es.
+
+        Con aspect-ratio y max-w/max-h el bloque se achica hasta entrar
+        entero, sin deformarse, y queda centrado. La grilla de sondas
+        sigue encima del dibujo porque comparte el mismo contenedor: al
+        escalarse los dos juntos, cada sonda se queda sobre su pallet.
+      */}
       <div
-        className="grid w-full h-full place-items-center items-stretch"
+        className="grid max-w-full max-h-full place-items-center items-stretch"
         style={{
+          aspectRatio: IMAGEN_RATIO[imageVariant] ?? '2117 / 743',
+          width: '100%',
           gridTemplateRows: GRID_CONFIG[imageVariant]?.rows,
           gridTemplateColumns: GRID_CONFIG[imageVariant]?.columns,
         }}
