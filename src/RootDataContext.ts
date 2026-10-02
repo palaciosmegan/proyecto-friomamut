@@ -14,6 +14,7 @@ export type RootDataContextType = {
   updateSensorHabilitado: (ambienteId: number, sensorId: string, habilitado: boolean) => void
   offsetsMap: CalibratorOffsetMap,
   updateOffset: (ambienteId: number, sensorCodigo: string, nuevoOffset: number) => void,
+  refreshOffsets: () => void,
   refreshSensores: (ambienteId: number) => void,
   balizas: Record<number, ApiBaliza>
   updateBalizas: (id: number, int: number | null, ext: number | null, status: Semaforo | null) => void

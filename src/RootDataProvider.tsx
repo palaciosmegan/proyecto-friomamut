@@ -66,11 +66,19 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval)
   }, [activeTab])
 
-  useEffect(() => {
+  // Los offsets se piden al arrancar y despues de cada guardado, nunca por
+  // polling: el calibrador rearma sus cambios pendientes cada vez que
+  // cambia este mapa, y un refresco periodico le borraria al operador lo
+  // que esta tipeando.
+  const refreshOffsets = useCallback(() => {
     obtenerOffsets()
       .then(setOffsetsMap)
       .catch(error => console.error('[API offsets] Fallo al cargar offsets:', error))
   }, [])
+
+  useEffect(() => {
+    refreshOffsets()
+  }, [refreshOffsets])
 
   useEffect(() => {
     const fetchBalizas = () => {
@@ -151,6 +159,7 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
       updateSensorHabilitado,
       offsetsMap,
       updateOffset,
+      refreshOffsets,
       refreshSensores,
       balizas,
       updateBalizas,

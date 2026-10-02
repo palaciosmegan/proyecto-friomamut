@@ -104,7 +104,13 @@ export async function obtenerOffsets(): Promise<CalibratorOffsetMap> {
   return normalizarOffsetMap(data)
 }
 
-export async function actualizarOffset(request: ActualizarOffsetRequest): Promise<void> {
+// Devuelve un aviso cuando el offset quedo aplicado pero no registrado.
+//
+// El servidor contesta 207 en ese caso: la lectura ya sale corregida, pero
+// el reporte de Calibraciones no lo va a tener. No es un error -- no hay
+// que reintentar, el offset ya esta puesto -- pero el operador tiene que
+// enterarse.
+export async function actualizarOffset(request: ActualizarOffsetRequest): Promise<string | null> {
   const url = getApiUrl('/api/calibrator/offsets')
 
   const response = await fetch(url, {
@@ -114,4 +120,10 @@ export async function actualizarOffset(request: ActualizarOffsetRequest): Promis
   })
 
   await validarResponse(response, url)
+
+  if (response.status !== 207) return null
+
+  const body: unknown = await response.json().catch(() => null)
+  const message = (body as { message?: unknown } | null)?.message
+  return typeof message === 'string' ? message : 'Offset aplicado, pero no quedó registrado en VANGUARD.'
 }

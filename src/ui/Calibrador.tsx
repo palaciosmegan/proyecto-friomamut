@@ -13,7 +13,7 @@ interface CalibradorProps {
 }
 
 export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
-	const { sensoresMap, offsetsMap, updateOffset, refreshSensores } = useRootData()
+	const { sensoresMap, offsetsMap, updateOffset, refreshOffsets, refreshSensores } = useRootData()
 	const sensores = useMemo(() => sensoresMap[ambienteId] ?? [], [sensoresMap, ambienteId])
 
 	const [pendingChanges, setPendingChanges] = useState<Record<string, PendingChange>>({})
@@ -87,14 +87,19 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 	}, [])
 
 	const handleGuardar = useCallback(() => {
-		const changed = sensores.filter(s =>
-			s.registroSensor !== undefined &&
+		// Solo las sondas de la tabla. Las tarjetas de contexto (SETPOINT,
+		// RETORNO, HR, ICAD) van en las posiciones 101+ y no se calibran: un
+		// offset ahi cambiaria, por ejemplo, el setpoint que se guarda.
+		const calibrables = sensores.filter(s => s.posicion < 100 && s.registroSensor !== undefined)
+		const changed = calibrables.filter(s =>
 			(pendingChanges[s.codigoLectura]?.offset ?? 0) !== (offsetsMap[ambienteId]?.[s.codigoLectura] ?? 0)
 		)
 
 		wrapFunction(async () => {
-			await actualizarOffset(sensores.filter(s => s.registroSensor !== undefined).map(sensor => ({
-				ambiente: sensor.registroAmbiente,
+			const aviso = await actualizarOffset(calibrables.map(sensor => ({
+				// Un sensor prestado de otro tunel se calibra en SU tunel:
+				// registroAmbiente es donde esta pinchado, no de donde es.
+				ambiente: sensor.registroAmbienteLectura ?? sensor.registroAmbiente,
 				sensor: sensor.registroSensor!,
 				offset: pendingChanges[sensor.codigoLectura]?.offset ?? 0,
 				visibilidad: pendingChanges[sensor.codigoLectura]?.visibilidad ?? true,
@@ -104,12 +109,19 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 				updateOffset(sensor.registroAmbiente, sensor.codigoLectura, pendingChanges[sensor.codigoLectura]?.offset ?? 0)
 			)
 
+			// Un prestado figura tambien en la pestana de su tunel: se recargan
+			// todos los offsets para que esa no quede con el valor viejo y lo
+			// pise en el proximo guardado.
+			refreshOffsets()
 			refreshSensores(ambienteId)
 			setAutoCalibrated(new Set())
+
+			// Aplicado pero no registrado: se avisa como error para que se vea.
+			if (aviso) throw new Error(aviso)
 		})
 
 		setShowModal(false)
-	}, [sensores, pendingChanges, offsetsMap, ambienteId, updateOffset, refreshSensores, wrapFunction])
+	}, [sensores, pendingChanges, offsetsMap, ambienteId, updateOffset, refreshOffsets, refreshSensores, wrapFunction])
 
 	const left = sensores.filter(s => s.posicion % 2 !== 0 && s.posicion < 100)
 	const right = sensores.filter(s => s.posicion % 2 === 0 && s.posicion < 100)

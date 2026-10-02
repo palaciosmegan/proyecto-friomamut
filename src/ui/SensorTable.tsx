@@ -18,7 +18,11 @@ const orientationParsed = { INT: 'Interior', EXT: 'Exterior' }
 
 const getDisplayName = (sensor: Sensor) => {
   const sensorName = sensor.id
-  return 'S' + sensorName.split('S')[1].replace(/^0+(?!$)/, '') + ' - ' + orientationParsed[sensor.orientation]
+  // Un sensor prestado de otro tunel lleva el tunel adelante: sin eso, la
+  // S1 de T08 y la S1 propia se verian iguales en la tabla.
+  const prestado = sensor.registroAmbienteLectura !== undefined && sensor.registroAmbienteLectura !== sensor.registroAmbiente
+  return (prestado ? sensor.environmentAbbreviation + ' ' : '') +
+    'S' + sensorName.split('S')[1].replace(/^0+(?!$)/, '') + ' - ' + orientationParsed[sensor.orientation]
 }
 
 export const SensorTable = memo(({ sensores, pendingChanges, onOffsetChange, onVisibilidadChange, autoCalibrated, onAutocalibrar, unidad }: SensorTableProps) => {
