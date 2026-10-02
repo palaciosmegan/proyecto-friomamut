@@ -5,10 +5,9 @@ import { useRootData } from '../RootDataContext'
 import type { Sensor } from '../types/sensor.types'
 import { DataButton } from '../ui/DataButton'
 import { SelectorNivel, type VistaNivel } from '../ui/SelectorNivel'
-import { EstadoTunel } from '../ui/EstadoTunel'
+import { BarraTunel } from '../ui/BarraTunel'
 import { clsx } from 'clsx'
 import { Message } from '../ui/Message'
-import { Chip } from '../ui/Chip'
 import { Nav } from '../ui/Nav'
 import { Toast } from '../ui/Toast'
 import { useCalibradorResponse } from '../hooks/useCalibradorResponse'
@@ -483,6 +482,11 @@ export function Tuneles() {
   const [vista, setVista] = useState<VistaNivel>('todos')
   const hayNivel2 = activeTab !== null && (sensoresMap[activeTab] ?? []).some(s => s.nivel === 2)
   const estadoTunel = activeTab !== null ? (sensoresMap[activeTab] ?? []).find(s => s.id === 'A12')?.valor : undefined
+  const codigoProceso = activeTab !== null ? procesosAmbiente[activeTab]?.codigoProceso ?? null : null
+
+  // "TUNEL 06" -> "Túnel 06": es un titulo, no un rotulo.
+  const etiqueta = ambientes.find(a => a.id === activeTab)?.label ?? ''
+  const titulo = etiqueta.replace(/^t[uú]nel\s*/i, 'Túnel ')
 
   return (
     <div className="flex flex-col h-dvh overflow-hidden pt-4">
@@ -493,14 +497,13 @@ export function Tuneles() {
         primero, que es el orden en que uno mira la pantalla.
       */}
       {activeTab !== null && (
-        <div className="flex flex-wrap justify-center items-center gap-3 shrink-0 pb-2">
-          <Chip
-            label={processActive ? "Proceso activo" : "Sin proceso activo"}
-            variant={processActive ? "green" : "gray"}
-          />
-          {estadoTunel != null && <EstadoTunel valor={estadoTunel} />}
-          {hayNivel2 && <SelectorNivel value={vista} onChange={setVista} />}
-        </div>
+        <BarraTunel
+          titulo={titulo}
+          procesoActivo={processActive === true}
+          codigoProceso={codigoProceso}
+          estadoTunel={estadoTunel}
+          accesorio={hayNivel2 && <SelectorNivel value={vista} onChange={setVista} />}
+        />
       )}
       <main className="flex-1 overflow-hidden pb-[30px] relative">
         {loaded && ambientes.length === 0 ? (

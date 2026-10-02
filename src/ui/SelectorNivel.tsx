@@ -14,15 +14,17 @@ const OPCIONES: ReadonlyArray<readonly [VistaNivel, string]> = [
   [2, 'Nivel 2'],
 ]
 
-// Selector de nivel para los tuneles de doble altura. Va arriba, al lado del
-// estado del proceso, con la misma forma y el mismo alto que ese chip: es
-// un control de la vista, no parte del dibujo. Los cuadraditos son la misma
-// marca que llevan las tarjetas de cada nivel, asi que sirven de leyenda.
+// Selector de nivel para los tuneles de doble altura.
+//
+// Es el control segmentado de macOS: un riel apenas mas claro que el fondo
+// y el segmento elegido levantado con un relleno un poco mas claro, sin
+// colores. Los cuadraditos son la misma marca que llevan las tarjetas de
+// cada nivel, asi que sirven de leyenda.
 export const SelectorNivel = ({ value, onChange }: SelectorNivelProps) => (
   <div
     role="radiogroup"
     aria-label="Nivel visible"
-    className="inline-flex items-center gap-1 p-1 rounded-full border border-white/15 bg-[var(--color-surface)] shadow-md text-sm font-bold select-none"
+    className="inline-flex items-center p-[2px] rounded-[9px] bg-white/[0.08] border border-white/[0.06] select-none"
   >
     {OPCIONES.map(([valor, texto]) => (
       <button
@@ -32,15 +34,15 @@ export const SelectorNivel = ({ value, onChange }: SelectorNivelProps) => (
         aria-checked={value === valor}
         onClick={() => onChange(valor)}
         className={clsx(
-          'inline-flex items-center gap-2 px-3 py-1 rounded-full transition-colors duration-150',
+          'inline-flex items-center gap-1.5 h-7 px-3 rounded-[7px] text-[13px] font-medium transition-colors duration-150',
           value === valor
-            ? 'bg-white/90 text-[var(--color-text-inverse)]'
-            : 'text-[var(--color-text-secondary)] hover:text-white'
+            ? 'bg-white/[0.18] text-white shadow-[0_1px_2px_rgba(0,0,0,0.35)]'
+            : 'text-white/65 hover:text-white'
         )}
       >
         {valor !== 'todos' && (
           <span
-            className="w-2.5 h-2.5 rounded-[3px] border border-white/30"
+            className="w-2 h-2 rounded-[2px] border border-white/30"
             style={{ backgroundColor: NIVEL_BG[valor], boxShadow: NIVEL_MARCA[valor] }}
           />
         )}
