@@ -7,6 +7,7 @@ import { DataButton } from '../ui/DataButton'
 import { NIVEL_BG } from '../config/niveles.config'
 import { Legend } from '../ui/Legend'
 import { Message } from '../ui/Message'
+import { Chip } from '../ui/Chip'
 import { Nav } from '../ui/Nav'
 import { Toast } from '../ui/Toast'
 import { useCalibradorResponse } from '../hooks/useCalibradorResponse'
@@ -385,6 +386,20 @@ export function Tuneles() {
 
   return (
     <div className="flex flex-col h-dvh overflow-hidden pt-4">
+      {/*
+        El estado del proceso va ARRIBA y no dentro de la barra de abajo.
+        Ahi ocupaba el lugar del primer tunel y empujaba la tira, que es
+        parte de por que los ultimos no entraban. Arriba ademas se lee
+        primero, que es el orden en que uno mira la pantalla.
+      */}
+      {activeTab !== null && (
+        <div className="flex justify-center shrink-0 pb-2">
+          <Chip
+            label={processActive ? "Proceso activo" : "Sin proceso activo"}
+            variant={processActive ? "green" : "gray"}
+          />
+        </div>
+      )}
       <main className="flex-1 overflow-hidden pb-[30px] relative">
         {loaded && ambientes.length === 0 ? (
           <Message text="Sin tuneles configurados" />
@@ -406,14 +421,6 @@ export function Tuneles() {
         TABS={ambientes}
         activeId={activeTab}
         onSelect={setActiveTab}
-        chip={
-          activeTab !== null
-            ? {
-                label: processActive ? "Proceso activo" : "Sin proceso activo",
-                variant: processActive ? "green" : "gray",
-              }
-            : null
-        }
       />
     </div>
   );
