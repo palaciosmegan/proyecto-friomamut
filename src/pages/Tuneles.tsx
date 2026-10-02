@@ -245,9 +245,17 @@ const SensorPin = memo(({ sensor, onToggle, imageVariant }: SensorPinProps) => {
   const handleClick = useCallback(() => onToggle(sensor.id), [sensor.id, onToggle])
   return (
     <DataButton
+      // sensorId tiene que llegar: DataButton decide con el si la tarjeta
+      // se puede habilitar/deshabilitar. Sin el, cada sonda se veia como
+      // "fuera de proceso" y el click no hacia nada -- ni siquiera llegaba
+      // a pedirle nada al servidor.
+      sensorId={sensor.sensorId}
       valor={sensor.valor}
       id={sensor.id}
-      unidad={getUnidad(sensor.id)}
+      // La unidad que manda el servidor manda. getUnidad solo conoce los
+      // rotulos de A03 a A06 y para todo lo demas devuelve grados: la
+      // humedad y el ICAD salian en °C.
+      unidad={sensor.unidad || getUnidad(sensor.id)}
       habilitado={sensor.habilitado === true}
       orientation={sensor.orientation}
       nivel={sensor.nivel}
