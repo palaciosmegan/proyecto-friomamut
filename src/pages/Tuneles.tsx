@@ -9,7 +9,6 @@ import { Legend } from '../ui/Legend'
 import { Message } from '../ui/Message'
 import { Chip } from '../ui/Chip'
 import { Nav } from '../ui/Nav'
-import { PanelTunel } from '../ui/PanelTunel'
 import { Toast } from '../ui/Toast'
 import { useCalibradorResponse } from '../hooks/useCalibradorResponse'
 import _imagenes from '../assets/imagenes_ambientes.json'
@@ -127,6 +126,15 @@ const H_POSICIONES: Record<number, string> = {
   39: "3/2",
   40: "2/2",
   // 100s mapeados en un flexbox
+  // Las tarjetas de contexto (setpoint, retorno, humedad, ICAD) van
+  // apiladas en la columna 1, que es la franja del evaporador. Las filas
+  // 2, 3, 5 y 6 son las mismas que usan las sondas, asi que quedan
+  // alineadas con ellas. La 4 es el separador de 10px y la 1 y la 7 son
+  // los bordes del dibujo.
+  101: "2/1",
+  102: "3/1",
+  103: "5/1",
+  104: "6/1",
 };
 
 // Ajustes de estilo puntuales por posición, aplicados sobre la celda
@@ -401,14 +409,7 @@ export function Tuneles() {
           />
         </div>
       )}
-      {/*
-        El contexto va en columna a la IZQUIERDA del dibujo, como en el
-        Layout de la aplicacion: ahi es donde esta el equipo. El dibujo se
-        queda con el resto del ancho.
-      */}
-      <div className="flex-1 flex min-h-0 gap-3 px-3 pb-[30px]">
-        {activeTab !== null && <PanelTunel ambienteId={activeTab} />}
-        <main className="flex-1 min-w-0 overflow-hidden relative">
+      <main className="flex-1 overflow-hidden pb-[30px] relative">
         {loaded && ambientes.length === 0 ? (
           <Message text="Sin tuneles configurados" />
         ) : (
@@ -424,8 +425,7 @@ export function Tuneles() {
               ),
           )
         )}
-        </main>
-      </div>
+      </main>
       <Nav
         TABS={ambientes}
         activeId={activeTab}
