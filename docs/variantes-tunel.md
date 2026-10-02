@@ -84,8 +84,22 @@ Los valores visibles son `orientation` y `position`
 
 Es la variante de **todos los túneles de Ica**. 10 pallets por carril, dos
 carriles, y cada pallet con dos caras (INT hacia el pasillo, EXT hacia la
-pared). La columna 1 es la franja del evaporador: ahí van apiladas las
-tarjetas de contexto (101 SETPOINT, 102 RETORNO, 103 HUMEDAD, 104 ICAD).
+pared). La columna 1 es la franja del evaporador, con los datos del túnel en
+dos columnas (cada túnel muestra solo lo que tiene con lectura):
+
+| aire (101..109) | equipo (111..119) |
+|---|---|
+| 101 AMBIENTE (20) | 111 P. VEN. (30, mmca) |
+| 102 RETORNO (521) | 112 ΔP VEN. (32, mmca, T11/T12) |
+| 103 SETPOINT (81) | 113 ΔP PALLET (33, mmca, T11/T12) |
+| 104 HUMEDAD (45) | 114 CAUDAL (40, m³/h, en miles) |
+| | 115 ICAD (71) |
+
+La 120 es el ESTADO del túnel (51): no va en el dibujo sino arriba, al lado
+de "Proceso activo".
+
+Las pistas de la grilla son `minmax(0, fr)`: con `fr` pelado una tarjeta
+ancha agrandaba su columna y corría todos los pallets respecto del dibujo.
 
 ```
  col:   2    3    4    5    6    7    8    9   10   11
