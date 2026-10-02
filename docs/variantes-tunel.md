@@ -82,6 +82,51 @@ Los valores visibles son `orientation` y `position`
 
 ## `H_POSICIONES` (túnel californiano de 20 pallets con dos niveles)
 
+Es la variante de **todos los túneles de Ica**. 10 pallets por carril, dos
+carriles, y cada pallet con dos caras (INT hacia el pasillo, EXT hacia la
+pared). La columna 1 es la franja del evaporador: ahí van apiladas las
+tarjetas de contexto (101 SETPOINT, 102 RETORNO, 103 HUMEDAD, 104 ICAD).
+
+```
+ col:   2    3    4    5    6    7    8    9   10   11
+ EXT   40   38   36   34   32   30   28   26   24   22     fila 2  carril de arriba
+ INT   39   37   35   33   31   29   27   25   23   21     fila 3  (Derecha: 11..20)
+ ----------------------------- pasillo ---------------------------
+ INT   19   17   15   13   11    9    7    5    3    1     fila 5  carril de abajo
+ EXT   20   18   16   14   12   10    8    6    4    2     fila 6  (Izquierda: 1..10)
+```
+
+### Con un proceso activo
+
+La clave sale del proceso (Node-RED, endpoint de estructura), con **el mismo
+sentido que el editor de procesos de la aplicación**: la posición 1 y la 11
+a la izquierda, la 10 y la 20 a la derecha. La posición del pallet (mapa de
+40: 2 carriles × 10 × 2 niveles, la 21 encima de la 1) da carril, columna y
+nivel; la orientación del sensor (INT/EXT) da la fila.
+
+### Doble altura
+
+Si el proceso tiene sensores en el nivel 2, arriba (al lado de "Proceso
+activo") aparece el selector **Todos | Nivel 1 | Nivel 2**.
+
+- **Nivel 1 / Nivel 2**: la grilla de siempre, con un solo nivel.
+- **Todos** (por defecto): cada fila se parte en dos y el carril pasa a 4
+  filas (`H_FILAS_DOBLES`, `H_FILA_DOBLE`). El nivel 1 va en el medio del
+  carril y el nivel 2 hacia afuera:
+
+  ```
+  carril de arriba:  EXT N2 | EXT N1 | INT N1 | INT N2
+  ---------------------------- pasillo ----------------------------
+  carril de abajo:   INT N2 | INT N1 | EXT N1 | EXT N2
+  ```
+
+  Las tarjetas van en versión compacta (`DataButton compacto`): código en
+  dos renglones (T06 / S01) y valor al lado, con el ancho del pallet.
+
+El nivel 2 se marca con un azul más claro y una franja gris a la izquierda
+(`NIVEL_BG`, `NIVEL_MARCA`). **Nada de verde**: en esta pantalla el verde, el
+rojo y el gris ya significan estado (leyendo, fuera de rango, deshabilitado).
+
 ## Notas
 
 - Posiciones `> 100` son sensores especiales (presión, flujo, etc.), centrados

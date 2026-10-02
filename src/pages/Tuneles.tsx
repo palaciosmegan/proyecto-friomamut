@@ -4,8 +4,7 @@ import type { Ambiente } from '../config/ambientes.config'
 import { useRootData } from '../RootDataContext'
 import type { Sensor } from '../types/sensor.types'
 import { DataButton } from '../ui/DataButton'
-import { NIVEL_BG } from '../config/niveles.config'
-import { Toggle } from '../ui/Toggle'
+import { SelectorNivel, type VistaNivel } from '../ui/SelectorNivel'
 import { Message } from '../ui/Message'
 import { Chip } from '../ui/Chip'
 import { Nav } from '../ui/Nav'
@@ -163,6 +162,33 @@ const GRID_CONFIG: Record<string, { columns: string; rows: string; posiciones: R
   H: { columns: '1.3fr repeat(10, 1fr) 0.7fr', rows: '0.45fr repeat(2, 1fr) 10px repeat(2, 1fr) 0.4fr', posiciones: H_POSICIONES, ajustes: H_AJUSTES },
 }
 
+// DOBLE ALTURA EN UNA SOLA VISTA ("Todos")
+//
+// Cada fila de sondas de la H se parte en dos y el carril pasa de 2 a 4
+// filas. Asi los de un mismo nivel quedan alineados en su propia fila, en
+// vez de apilarse dentro de la celda (apilados no entraban: se pisaban
+// entre carriles y se salian del dibujo).
+//
+// El nivel 1 va en el MEDIO del carril y el nivel 2 hacia afuera, como lo
+// pidio Pedro. Carril de abajo, de arriba hacia abajo:
+//     INT N2 | INT N1 | EXT N1 | EXT N2
+// y el de arriba en espejo:
+//     EXT N2 | EXT N1 | INT N1 | INT N2
+//
+// Los bordes van al doble de fr que en la grilla simple (0.9 y 0.8 contra
+// 0.45 y 0.4) porque cada fr ahora vale la mitad: asi los carriles ocupan
+// exactamente la misma franja del dibujo que antes y cada tarjeta sigue
+// sobre su pallet.
+const H_FILAS_DOBLES = '0.9fr repeat(4, 1fr) 10px repeat(4, 1fr) 0.8fr'
+
+// Fila de la H simple -> [fila del nivel 2, fila del nivel 1] en la doble.
+const H_FILA_DOBLE: Record<number, [number, number]> = {
+  2: [2, 3],   // EXT, carril de arriba
+  3: [5, 4],   // INT, carril de arriba
+  5: [7, 8],   // INT, carril de abajo
+  6: [10, 9],  // EXT, carril de abajo
+}
+
 const getSensorSelfAlign = (variant: string, posicion: number) => {
   if (posicion > 100) return 'center'
   switch (variant) {
@@ -201,26 +227,35 @@ interface CeldaSensoresProps {
   sensores: Sensor[]
   imageVariant: string
   onToggle: (id: string) => void
+  // Con grillaDoble la celda es de UN nivel y va en su media fila.
+  grillaDoble?: boolean
+  nivel?: number
 }
 
-// Todos los sensores (niveles) de una misma posición, juntos en la celda
-const CeldaSensores = memo(({ posicion, sensores, imageVariant, onToggle }: CeldaSensoresProps) => {
+// Los sensores de una misma posición, juntos en la celda
+const CeldaSensores = memo(({ posicion, sensores, imageVariant, onToggle, grillaDoble = false, nivel = 1 }: CeldaSensoresProps) => {
   const align = getSensorSelfAlign(imageVariant, posicion)
   const spacer = align !== 'center' && <div style={{ flex: `0 1 ${MARGEN_CELDA}`, minHeight: 0 }} />
+  const pos = getGridPos(posicion, imageVariant)
+  const filas = grillaDoble ? H_FILA_DOBLE[Number(pos.gridRow)] : undefined
+  if (filas) pos.gridRow = nivel === 2 ? filas[0] : filas[1]
   return (
     <div
       className="flex flex-col gap-0.5 min-h-0"
       style={{
-        ...getGridPos(posicion, imageVariant),
+        ...pos,
         alignSelf: 'stretch',
         justifyContent: align === 'end' ? 'flex-end' : align === 'start' ? 'flex-start' : 'center',
+        // En la grilla doble la tarjeta toma el ancho del pallet, con un
+        // margen chico para que no se toque con la de al lado.
+        ...(grillaDoble ? { justifySelf: 'stretch', padding: '1px 2px', minWidth: 0 } : {}),
         ...GRID_CONFIG[imageVariant]?.ajustes?.[posicion],
       }}
     >
       {align === 'start' && spacer}
       {sensores.map(s => (
-        <div key={s.id} className="shrink-0">
-          <SensorPin sensor={s} onToggle={onToggle} imageVariant={imageVariant} />
+        <div key={s.id} className={grillaDoble ? 'flex flex-1 min-h-0 min-w-0 items-center justify-center' : 'shrink-0'}>
+          <SensorPin sensor={s} onToggle={onToggle} imageVariant={imageVariant} compacto={grillaDoble} />
         </div>
       ))}
       {align === 'end' && spacer}
@@ -239,9 +274,10 @@ interface SensorPinProps {
   sensor: Sensor
   onToggle: (id: string) => void
   imageVariant: string
+  compacto?: boolean
 }
 
-const SensorPin = memo(({ sensor, onToggle, imageVariant }: SensorPinProps) => {
+const SensorPin = memo(({ sensor, onToggle, imageVariant, compacto = false }: SensorPinProps) => {
   const handleClick = useCallback(() => onToggle(sensor.id), [sensor.id, onToggle])
   return (
     <DataButton
@@ -262,6 +298,7 @@ const SensorPin = memo(({ sensor, onToggle, imageVariant }: SensorPinProps) => {
       onToggle={handleClick}
       posicion={sensor.posicion}
       imageVariant={imageVariant}
+      compacto={compacto}
     />
   )
 })
@@ -270,9 +307,10 @@ SensorPin.displayName = 'SensorPin'
 interface TunelesPanelProps {
   ambiente: Ambiente
   imageVariant: string
+  vista: VistaNivel
 }
 
-const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
+const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps) => {
   const { sensoresMap, updateSensorHabilitado } = useRootData()
   const sensores = useMemo(() => sensoresMap[ambiente.id] ?? [], [sensoresMap, ambiente.id])
   const { response, toastKey, wrapFunction, clearMessage } = useCalibradorResponse()
@@ -290,26 +328,34 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
   const sensoresLoaded = ambiente.id in sensoresMap
   const hayNivel2 = useMemo(() => sensores.some(s => s.nivel === 2), [sensores])
 
-  // Doble altura: se ve UN nivel a la vez, como en el editor de procesos
-  // de la aplicacion, que tiene el mismo interruptor "Segundo nivel".
-  // Mostrar los dos niveles apilados en la misma celda no entra en el
-  // dibujo: las tarjetas se pisaban entre carriles y se salian del tunel.
-  const [segundoNivel, setSegundoNivel] = useState(false)
-  const nivelVisible = hayNivel2 && segundoNivel ? 2 : 1
+  // Doble altura: por defecto se ven los dos niveles juntos ("Todos"), en
+  // la grilla doble. El selector -- arriba, junto al estado del proceso --
+  // deja aislar uno, como el interruptor "Segundo nivel" del editor de
+  // procesos de la aplicacion.
+  const grillaDoble = hayNivel2 && vista === 'todos' && imageVariant === 'H'
 
   const ambientSensorsAreColumnStyle = imageVariant === 'H'
   const sensoresPorPosicion = useMemo(() => {
-    const grupos = new Map<number, Sensor[]>()
+    const grupos = new Map<string, { posicion: number; nivel: number; sensores: Sensor[] }>()
     for (const s of sensores) {
+      const nivel = s.nivel ?? 1
       // Las tarjetas de contexto (101+) no tienen nivel: se ven siempre.
-      if (s.posicion < 100 && (s.nivel ?? 1) !== nivelVisible) continue
-      grupos.set(s.posicion, [...(grupos.get(s.posicion) ?? []), s])
+      if (hayNivel2 && vista !== 'todos' && s.posicion < 100 && nivel !== vista) continue
+      // En la grilla doble cada nivel tiene su propia celda.
+      const clave = `${s.posicion}|${grillaDoble ? nivel : 0}`
+      const grupo = grupos.get(clave) ?? { posicion: s.posicion, nivel, sensores: [] }
+      grupo.sensores.push(s)
+      grupos.set(clave, grupo)
     }
+    for (const g of grupos.values()) g.sensores.sort((a, b) => (b.nivel ?? 1) - (a.nivel ?? 1))
     return [...grupos]
-  }, [sensores, nivelVisible])
+  }, [sensores, hayNivel2, vista, grillaDoble])
 
+  // Rotulos INT/EXT a la derecha del dibujo. En la grilla doble cada uno
+  // abarca las dos medias filas (nivel 2 y nivel 1) de su cara.
   const intExtLabel = (variant: string, row: number) => {
-    const style = variant === 'H' ? { gridRow: row, gridColumn: 12, alignSelf: 'center', justifySelf: 'start' } : { gridRow: row, gridColumn: 10, alignSelf: 'center', justifySelf: 'start', marginLeft: '0.35rem' }
+    const fila = grillaDoble && H_FILA_DOBLE[row] ? `${Math.min(...H_FILA_DOBLE[row])} / span 2` : row
+    const style = variant === 'H' ? { gridRow: fila, gridColumn: 12, alignSelf: 'center', justifySelf: 'start' } : { gridRow: fila, gridColumn: 10, alignSelf: 'center', justifySelf: 'start', marginLeft: '0.35rem' }
     return style
   }
 
@@ -335,7 +381,7 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
         style={{
           aspectRatio: IMAGEN_RATIO[imageVariant] ?? '2117 / 743',
           width: '100%',
-          gridTemplateRows: GRID_CONFIG[imageVariant]?.rows,
+          gridTemplateRows: grillaDoble ? H_FILAS_DOBLES : GRID_CONFIG[imageVariant]?.rows,
           gridTemplateColumns: GRID_CONFIG[imageVariant]?.columns,
         }}
       >
@@ -347,29 +393,21 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
           style={{ gridRow: '1 / -1', gridColumn: '1 / -1' }}
         />
 
-        {hayNivel2 && (
-          <div className="flex flex-col justify-center justify-self-end" style={{ gridArea: '1 / 9 / 1 / 12'}}>
-            <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-white/10 bg-[var(--color-abyss)]/85 backdrop-blur-sm text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] select-none cursor-pointer">
-              <span className="w-2.5 h-2.5 rounded-[3px] border border-green-500/40" style={{ backgroundColor: NIVEL_BG[nivelVisible] }} />
-              Segundo nivel
-              <Toggle checked={segundoNivel} onChange={() => setSegundoNivel(v => !v)} />
-            </label>
-          </div>
-        )}
-
         {sensoresLoaded && sensores.length === 0 ? (
           <div className="place-self-center" style={{ gridRow: '1 / -1', gridColumn: '1 / -1' }}>
             <Message />
           </div>
         ) : (
           <>
-            {sensoresPorPosicion.filter(([posicion]) => !ambientSensorsAreColumnStyle || posicion < 100).map(([posicion, grupo]) => (
+            {sensoresPorPosicion.filter(([, g]) => !ambientSensorsAreColumnStyle || g.posicion < 100).map(([clave, g]) => (
               <CeldaSensores
-                key={posicion}
-                posicion={posicion}
-                sensores={grupo}
+                key={clave}
+                posicion={g.posicion}
+                sensores={g.sensores}
                 imageVariant={imageVariant}
                 onToggle={handleToggle}
+                grillaDoble={grillaDoble}
+                nivel={g.nivel}
               />
             ))}
             {ambientSensorsAreColumnStyle && (
@@ -377,9 +415,9 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
                 className="flex flex-col justify-evenly items-center min-h-0"
                 style={{ gridColumn: 1, gridRow: '1 / -1', alignSelf: 'stretch' }}
               >
-                {sensoresPorPosicion.filter(([posicion]) => posicion > 100).map(([posicion, grupo]) => (
-                  <div key={posicion} className="shrink-0">
-                    <SensorPin sensor={grupo[0]} onToggle={handleToggle} imageVariant={imageVariant} />
+                {sensoresPorPosicion.filter(([, g]) => g.posicion > 100).map(([clave, g]) => (
+                  <div key={clave} className="shrink-0">
+                    <SensorPin sensor={g.sensores[0]} onToggle={handleToggle} imageVariant={imageVariant} />
                   </div>
                 ))}
               </div>
@@ -407,8 +445,13 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
 TunelesPanel.displayName = 'TunelesPanel'
 
 export function Tuneles() {
-  const { ambientes, activeTab, setActiveTab, loaded, procesosAmbiente } = useRootData()
+  const { ambientes, activeTab, setActiveTab, loaded, procesosAmbiente, sensoresMap } = useRootData()
   const processActive = activeTab !== null ? procesosAmbiente[activeTab]?.tieneProceso : undefined
+
+  // El nivel elegido se mantiene al cambiar de tunel. El selector solo
+  // aparece si el tunel que se mira tiene sensores en el nivel 2.
+  const [vista, setVista] = useState<VistaNivel>('todos')
+  const hayNivel2 = activeTab !== null && (sensoresMap[activeTab] ?? []).some(s => s.nivel === 2)
 
   return (
     <div className="flex flex-col h-dvh overflow-hidden pt-4">
@@ -419,11 +462,12 @@ export function Tuneles() {
         primero, que es el orden en que uno mira la pantalla.
       */}
       {activeTab !== null && (
-        <div className="flex justify-center shrink-0 pb-2">
+        <div className="flex flex-wrap justify-center items-center gap-3 shrink-0 pb-2">
           <Chip
             label={processActive ? "Proceso activo" : "Sin proceso activo"}
             variant={processActive ? "green" : "gray"}
           />
+          {hayNivel2 && <SelectorNivel value={vista} onChange={setVista} />}
         </div>
       )}
       <main className="flex-1 overflow-hidden pb-[30px] relative">
@@ -437,6 +481,7 @@ export function Tuneles() {
                   <TunelesPanel
                     ambiente={ambiente}
                     imageVariant={ambiente.imageVariant ?? "A"}
+                    vista={vista}
                   />
                 </div>
               ),

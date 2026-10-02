@@ -2,12 +2,16 @@ import { memo } from 'react'
 import { clsx } from 'clsx'
 import type { Sensor } from '../types/sensor.types'
 import { IconDot, IconPlug } from './icons'
-import { NIVEL_BG } from '../config/niveles.config'
+import { NIVEL_BG, NIVEL_MARCA } from '../config/niveles.config'
 
 type DataButtonProps = Pick<Sensor, 'id' | 'sensorId' | 'valor' | 'habilitado' | 'orientation' | 'nivel' | 'posicion'> & {
   unidad: string
   onToggle: () => void
   imageVariant: string
+  // La misma tarjeta en chico: codigo arriba y valor abajo. Es la que se
+  // usa cuando el tunel muestra los dos niveles a la vez y cada lugar tiene
+  // la mitad de alto.
+  compacto?: boolean
 }
 
 function isInNormalRange(value: number | null, id: string) {
@@ -18,7 +22,7 @@ function isInNormalRange(value: number | null, id: string) {
 }
 
 export const DataButton = memo(({
-  id, sensorId, valor, habilitado, orientation, nivel = 1, posicion, unidad, onToggle, imageVariant
+  id, sensorId, valor, habilitado, orientation, nivel = 1, posicion, unidad, onToggle, imageVariant, compacto = false
 }: DataButtonProps) => {
   const outOfRangeStyle = habilitado && !isInNormalRange(valor, id) && id.substring(0, 1) !== 'A'
 
@@ -33,6 +37,58 @@ export const DataButton = memo(({
     }
   }
 
+  if (compacto) {
+    const enRango = valor !== null && isInNormalRange(valor, id)
+    // "T06S01" -> "T06" arriba y "S01" abajo. Partido en dos renglones el
+    // codigo entra entero en el ancho de un pallet y el valor va al lado.
+    const m = id.match(/^(.*?)(S\d+)$/)
+    const [tunel, sonda] = m && m[1] ? [m[1], m[2]] : ['', id]
+    return (
+      <button
+        type="button"
+        onClick={handleToggle}
+        title={`${id} · ${orientation} · nivel ${nivel}`}
+        style={{
+          backgroundColor: habilitado ? NIVEL_BG[nivel] ?? NIVEL_BG[1] : undefined,
+          borderColor: outOfRangeStyle ? '#8b1e1e' : undefined,
+          boxShadow: NIVEL_MARCA[nivel],
+        }}
+        className={clsx(
+          // Ancho de la celda, no fijo: con dos niveles la grilla es la
+          // misma y cada pallet sigue midiendo 1/12 del dibujo. Con un ancho
+          // fijo, en pantallas angostas la tarjeta pisaba a la del pallet de
+          // al lado. Alto: el de su media fila, con tope.
+          'flex flex-row items-center justify-between gap-1 rounded-md border pl-1.5 pr-1.5 py-[2px]',
+          'w-full min-w-0 max-w-[7rem] h-full min-h-0 max-h-[2.75rem] overflow-hidden',
+          'select-none outline-none transition-colors duration-150 active:scale-95',
+          habilitado ? 'border-green-500/40' : 'border-white/10 bg-[#7b7b7b]',
+        )}
+      >
+        <span className={clsx(
+          'flex min-w-0 items-center gap-[3px] text-[0.5rem] md:text-[0.55rem] lg:text-[0.65rem] font-semibold leading-[1.1]',
+          habilitado ? 'text-[#d7d7d7]' : 'text-[#c7c7c7]'
+        )}>
+          {habilitado && enRango && <IconDot className="shrink-0 text-green-400 animate-pulse" />}
+          {outOfRangeStyle && <IconDot className="shrink-0 text-[#8b1e1e]" />}
+          <span className="flex flex-col min-w-0 text-left">
+            {tunel && <span className="truncate">{tunel}</span>}
+            <span className="truncate">{sonda}</span>
+          </span>
+        </span>
+        {enRango && valor !== null ? (
+          <span className={clsx(
+            'shrink-0 text-[0.7rem] md:text-xs lg:text-sm xl:text-base font-bold tabular-nums leading-none',
+            habilitado ? 'text-white' : 'text-[#c7c7c7]'
+          )}>
+            {valor.toFixed(1)}
+          </span>
+        ) : (
+          <IconPlug className="shrink-0 text-[#c7c7c7] text-xs lg:text-sm" />
+        )}
+      </button>
+    )
+  }
+
   return (
     <button
       type="button"
@@ -40,6 +96,7 @@ export const DataButton = memo(({
       style={{
         backgroundColor: habilitado ? NIVEL_BG[nivel] ?? NIVEL_BG[1] : undefined,
         borderColor: outOfRangeStyle ? '#8b1e1e' : undefined,
+        boxShadow: NIVEL_MARCA[nivel],
       }}
       className={clsx(
         'items-center rounded-md border lg:whitespace-nowrap sm:w-15 lg:w-20 xl:w-22 2xl:w-25',
