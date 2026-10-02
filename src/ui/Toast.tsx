@@ -7,6 +7,15 @@ interface ToastProps {
 	callback: () => void;
 }
 
+// Aviso flotante al estilo de las notificaciones de macOS: material oscuro
+// y el color solo en el icono (verde = salio bien, rojo = fallo). Antes todo
+// el aviso se pintaba de verde o de rojo, con resplandor.
+const ICONO = {
+	success: { fondo: '#30d158', signo: '✓' },
+	error: { fondo: '#ff453a', signo: '!' },
+	neutral: { fondo: 'rgba(255,255,255,0.3)', signo: 'i' },
+}
+
 export const Toast = ({ message, variant, callback }: ToastProps) => {
 	const [visible, setVisible] = useState(false);
 
@@ -25,39 +34,32 @@ export const Toast = ({ message, variant, callback }: ToastProps) => {
 		return () => clearTimeout(id)
 	}, [onClose])
 
-	const progressColor = {
-		success: 'bg-green-400',
-		error: 'bg-red-400',
-		neutral: 'bg-white/40',
-	}
-
 	return (
-		<div className={clsx(
-			"fixed top-8 right-6 z-50 flex flex-col overflow-hidden rounded-xl",
-			"border transition-all duration-300",
-			"shadow-[0_8px_32px_rgba(0,0,0,0.4)]",
-			visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3",
-			variant === 'success' && "bg-green-950/95 border-green-600/50 shadow-[0_0_20px_rgba(0,166,62,0.25)]",
-			variant === 'error'   && "bg-red-950/95 border-red-600/50 shadow-[0_0_20px_rgba(166,0,0,0.25)]",
-			variant === 'neutral' && "bg-gray-900/95 border-white/10",
-		)}>
-			<div className="flex items-center gap-3 pl-5 pr-4 py-3">
-				<span className={clsx(
-					"text-sm font-bold",
-					variant === 'success' && "text-green-300",
-					variant === 'error'   && "text-red-300",
-					variant === 'neutral' && "text-white/70",
-				)}>
-					{message}
-				</span>
-				<button type="button" onClick={onClose} className="text-white/30 text-base leading-none">
-					✕
-				</button>
-			</div>
-			<div
-				className={clsx("h-0.5 w-full origin-left", progressColor[variant])}
-				style={{ animation: 'toast-progress 3s linear forwards' }}
-			/>
+		<div
+			role={variant === 'error' ? 'alert' : 'status'}
+			className={clsx(
+				"fixed top-6 right-6 z-50 flex items-center gap-3 pl-3 pr-2 py-2.5 max-w-[26rem] rounded-xl",
+				"bg-[rgba(28,32,42,0.92)] backdrop-blur-xl border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.5)]",
+				"transition-all duration-300",
+				visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2",
+			)}
+		>
+			<span
+				aria-hidden
+				className="flex items-center justify-center w-6 h-6 shrink-0 rounded-full text-[13px] font-bold text-white"
+				style={{ backgroundColor: ICONO[variant].fondo }}
+			>
+				{ICONO[variant].signo}
+			</span>
+			<span className="text-[13px] font-medium leading-snug text-white/90">{message}</span>
+			<button
+				type="button"
+				onClick={onClose}
+				aria-label="Cerrar"
+				className="flex items-center justify-center w-6 h-6 shrink-0 rounded-full text-xs text-white/40 hover:text-white hover:bg-white/10"
+			>
+				✕
+			</button>
 		</div>
 	);
 };

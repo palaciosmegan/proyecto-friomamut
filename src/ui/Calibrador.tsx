@@ -6,6 +6,7 @@ import { actualizarOffset } from '../api/calibrador.api'
 import type { PendingChange } from '../types/ui-types'
 import { useCalibradorResponse } from '../hooks/useCalibradorResponse'
 import { Toast } from './Toast'
+import { BarraSuperior } from './BarraSuperior'
 
 interface CalibradorProps {
 	ambienteId: number
@@ -13,7 +14,9 @@ interface CalibradorProps {
 }
 
 export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
-	const { sensoresMap, offsetsMap, updateOffset, refreshOffsets, refreshSensores } = useRootData()
+	const { ambientes, sensoresMap, offsetsMap, updateOffset, refreshOffsets, refreshSensores } = useRootData()
+	// "TUNEL 06" -> "Túnel 06": es el titulo de la barra.
+	const titulo = (ambientes.find(a => a.id === ambienteId)?.label ?? '').replace(/^t[uú]nel\s*/i, 'Túnel ')
 	const sensores = useMemo(() => sensoresMap[ambienteId] ?? [], [sensoresMap, ambienteId])
 
 	const [pendingChanges, setPendingChanges] = useState<Record<string, PendingChange>>({})
@@ -135,7 +138,24 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 
 	return (
 		<>
-			<div className="flex h-full flex-col xl:p-4">
+			<div className="flex h-full flex-col">
+				{/* Las acciones van en la barra, como en una ventana de macOS:
+				    la principal (Guardar registro) en azul y al final. */}
+				<BarraSuperior
+					titulo={titulo}
+					subtitulo={`Calibración de sondas · ${left.length + right.length} sondas`}
+					derecha={
+						<>
+							<button type="button" onClick={handleReset} disabled={!hasChanges} className="btn btn-secondary">
+								Descartar cambios
+							</button>
+							<button type="button" onClick={() => setShowModal(true)} className="btn btn-primary">
+								Guardar registro
+							</button>
+						</>
+					}
+				/>
+				<div className="flex flex-1 min-h-0 flex-col px-2 sm:px-4 lg:px-8">
 				{sensores.length === 0 ? (
 					<Message />
 				) : (
@@ -160,17 +180,6 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 						/>
 					</div>
 				)}
-				<div className="flex shrink-0 gap-3 justify-end mt-4 short:mt-1.5 mr-6">
-					<button
-						type="button"
-						onClick={() => setShowModal(true)}
-						className="btn btn-primary"
-					>
-						Guardar registro
-					</button>
-					<button type="button" onClick={handleReset} className={hasChanges ? 'btn btn-primary' : 'btn btn-secondary'}>
-						Reset
-					</button>
 				</div>
 			</div>
 			{response !== null && (
@@ -182,18 +191,20 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 				/>
 			)}
 			{showModal && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-					<div className="flex flex-col gap-5 rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-abyss)] p-6 shadow-xl w-80">
+				// Alerta de macOS: centrada, texto al medio y los dos botones del
+				// mismo ancho, con la accion principal a la derecha.
+				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+					<div role="alertdialog" aria-modal="true" className="flex flex-col gap-4 w-[19rem] p-5 text-center rounded-[14px] border border-white/10 bg-[rgba(40,44,54,0.96)] shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
 						<div className="flex flex-col gap-1">
-							<h4 className="text-base font-semibold text-[var(--color-text-primary)]">Guardar cambios</h4>
-							<p className="text-sm text-[var(--color-text-secondary)]">¿Confirmas que quieres guardar los cambios de calibración?</p>
+							<h4 className="text-[15px] font-semibold text-white">Guardar calibración</h4>
+							<p className="text-[13px] leading-snug text-white/60">La corrección de cada sonda se aplica a las lecturas y queda registrada en el reporte de Calibraciones.</p>
 						</div>
-						<div className="flex gap-3 justify-end">
+						<div className="grid grid-cols-2 gap-2">
 							<button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">
 								Cancelar
 							</button>
 							<button type="button" onClick={handleGuardar} className="btn btn-primary">
-								Confirmar
+								Guardar
 							</button>
 						</div>
 					</div>

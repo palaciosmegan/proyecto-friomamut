@@ -5,7 +5,8 @@ import { useRootData } from '../RootDataContext'
 import type { Sensor } from '../types/sensor.types'
 import { DataButton } from '../ui/DataButton'
 import { SelectorNivel, type VistaNivel } from '../ui/SelectorNivel'
-import { BarraTunel } from '../ui/BarraTunel'
+import { BarraSuperior, DatoBarra } from '../ui/BarraSuperior'
+import { textoEstadoTunel } from '../config/estados.config'
 import { clsx } from 'clsx'
 import { Message } from '../ui/Message'
 import { Nav } from '../ui/Nav'
@@ -497,12 +498,28 @@ export function Tuneles() {
         primero, que es el orden en que uno mira la pantalla.
       */}
       {activeTab !== null && (
-        <BarraTunel
+        <BarraSuperior
           titulo={titulo}
-          procesoActivo={processActive === true}
-          codigoProceso={codigoProceso}
-          estadoTunel={estadoTunel}
-          accesorio={hayNivel2 && <SelectorNivel value={vista} onChange={setVista} />}
+          subtitulo={
+            <>
+              {/* El unico color de la barra: verde si hay proceso. */}
+              <span
+                aria-hidden
+                className="inline-block w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: processActive ? '#30d158' : 'rgba(255,255,255,0.28)' }}
+              />
+              {processActive ? (
+                <>
+                  <span className="text-white/80 shrink-0">Proceso activo</span>
+                  {codigoProceso && <span className="font-mono text-xs text-white/50 truncate">{codigoProceso}</span>}
+                </>
+              ) : (
+                'Sin proceso activo'
+              )}
+            </>
+          }
+          centro={hayNivel2 && <SelectorNivel value={vista} onChange={setVista} />}
+          derecha={estadoTunel != null && <DatoBarra rotulo="Estado del túnel" valor={textoEstadoTunel(estadoTunel)} />}
         />
       )}
       <main className="flex-1 overflow-hidden pb-[30px] relative">

@@ -6,6 +6,8 @@ import { actualizarBaliza } from '../api/api.balizas'
 import type { Semaforo } from '../api/api.balizas'
 import { useCalibradorResponse } from '../hooks/useCalibradorResponse'
 import { Toast } from '../ui/Toast'
+import { BarraSuperior } from '../ui/BarraSuperior'
+import { Message } from '../ui/Message'
 
 type SemaforoStatus = Semaforo | 'none'
 
@@ -23,7 +25,7 @@ const LIGHTS: { key: SemaforoStatus; color: string; shadow: string, instructivo:
 
 function Semaforo({ status, onChange }: { status: SemaforoStatus; onChange: (s: SemaforoStatus) => void }) {
   return (
-    <div className="flex flex-col items-center justify-around h-full py-2 px-3 rounded-lg bg-[#0a0e1a] border border-[var(--color-border-subtle)] gap-3">
+    <div className="flex flex-col items-center justify-around h-full py-2 px-3 rounded-lg bg-black/40 border border-white/[0.06] gap-3">
       {LIGHTS.map(({ key, color, shadow }) => {
         const active = status === key
         return (
@@ -82,8 +84,18 @@ export function Balizas() {
   return (
     <>
       <div className="flex flex-col h-dvh overflow-hidden pt-4">
-        <main className="flex-1 pb-[30px] overflow-y-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 p-6">
+        <BarraSuperior
+          titulo="Balizas"
+          subtitulo="Semáforo y objetivo INT / EXT de cada túnel"
+          derecha={
+            <button type="button" onClick={() => setInstructivoOpen(o => !o)} className="btn btn-secondary">
+              Instructivo
+            </button>
+          }
+        />
+        <main className="flex-1 overflow-y-auto relative">
+          {Object.keys(balizas).length === 0 && <Message text="Esta planta no tiene balizas configuradas" />}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 px-2 sm:px-4 lg:px-8 pb-4">
             {Object.values(balizas).map(b => {
               const p = getPending(b.id)
               const status = (p.status ?? b.status ?? 'none') as SemaforoStatus
@@ -93,7 +105,7 @@ export function Balizas() {
               return (
                 <div
                   key={b.id}
-                  className="flex flex-row gap-4 rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-panel)] p-5 shadow-sm"
+                  className="hmi-material flex flex-row gap-4 rounded-xl p-5"
                 >
                   <Semaforo
                     status={status}
@@ -102,10 +114,10 @@ export function Balizas() {
 
                   <div className="flex flex-col gap-4 flex-1">
                     <div className='flex justify-between items-center'>
-                      <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-blue-soft)]">
+                      <h3 className="text-[15px] font-semibold text-white">
                         {b.label}
                       </h3>
-                      <p className='text-s tracking-wider'> {procesosAmbiente[b.id]?.tieneProceso ? 'PROCESO ACTIVO' : 'SIN PROCESO ACTIVO'}</p>
+                      <p className='text-[12px] text-white/55'>{procesosAmbiente[b.id]?.tieneProceso ? 'Proceso activo' : 'Sin proceso activo'}</p>
                     </div>
 
                     <div className="grid grid-cols-[20%_auto_3fr_auto] items-center justify-between gap-2">
@@ -142,25 +154,19 @@ export function Balizas() {
             })}
           </div>
         </main>
-        <button
-          type="button"
-          onClick={() => setInstructivoOpen(o => !o)}
-          className="btn btn-secondary fixed bottom-4 left-1/2 -translate-x-1/2 z-50"
-        >
-          Instructivo
-        </button>
         {instructivoOpen && (
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70">
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
             <div
-              className="flex flex-col gap-5 rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-abyss)] p-6 shadow-xl w-80">
+              role="dialog" aria-modal="true"
+              className="flex flex-col gap-4 w-80 p-5 rounded-[14px] border border-white/10 bg-[rgba(40,44,54,0.96)] shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
               <div className="flex items-center justify-between">
-                <h4 className="text-base font-semibold text-[var(--color-text-primary)]">Instructivo</h4>
+                <h4 className="text-[15px] font-semibold text-white">Instructivo</h4>
                 <button
                   type="button"
                   onClick={() => setInstructivoOpen(false)}
                   aria-label="Cerrar"
-                  className="flex items-center justify-center w-9 h-9 rounded-sm p-5 bg-white/10 border border-[var(--color-border-default)] text-2xl leading-none text-[var(--color-text-secondary)] cursor-pointer"
+                  className="flex items-center justify-center w-7 h-7 rounded-full text-sm text-white/50 hover:text-white hover:bg-white/10"
                 >
                   ✕
                 </button>
@@ -171,7 +177,7 @@ export function Balizas() {
                     className="w-6 h-6 shrink-0 rounded-full"
                     style={{ backgroundColor: color, boxShadow: shadow }}
                   />
-                  <p className="text-sm text-[var(--color-text-secondary)]">{instructivo}</p>
+                  <p className="text-[13px] text-white/70">{instructivo}</p>
                 </div>
               ))}
             </div>

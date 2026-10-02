@@ -5,6 +5,9 @@ interface ToggleProps {
   onChange: () => void
 }
 
+// Interruptor de macOS: riel azul de acento cuando esta prendido, gris
+// cuando no, y la perilla siempre blanca. Azul y no verde: en esta pantalla
+// el verde dice "leyendo bien", y un interruptor es un control, no un estado.
 export const Toggle = ({ checked, onChange }: ToggleProps) => {
   return (
     <button
@@ -13,18 +16,15 @@ export const Toggle = ({ checked, onChange }: ToggleProps) => {
       aria-checked={checked}
       onClick={onChange}
       className={clsx(
-        'relative w-10 h-6 rounded-full outline-none transition-all duration-300 ',
-        'focus-visible:ring-2 focus-visible:ring-[var(--color-teal-glow)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-abyss)]',
-        checked ? 'bg-gray-300' : 'bg-gray-800'
+        'relative w-10 h-6 rounded-full outline-none transition-colors duration-200',
+        'focus-visible:ring-2 focus-visible:ring-[#0a84ff]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-abyss)]',
+        checked ? 'bg-[#0a84ff]' : 'bg-white/[0.16]'
       )}
     >
       <span className={clsx(
-        'absolute top-1/2 left-[3px] -translate-y-1/2 w-4 h-4 rounded-full',
-        'flex items-center justify-center',
-        'transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]',
-        checked
-          ? 'translate-x-[18px] bg-green-600 shadow-[0_2px_6px_rgba(0,0,0,0.5),0_0_12px_rgba(34,197,94,0.8),inset_0_1px_0_rgba(255,255,255,0.3)]'
-          : 'translate-x-0 bg-gray-500'
+        'absolute top-1/2 left-[2px] -translate-y-1/2 w-5 h-5 rounded-full bg-white',
+        'shadow-[0_1px_3px_rgba(0,0,0,0.4)] transition-transform duration-200 ease-out',
+        checked ? 'translate-x-[16px]' : 'translate-x-0'
       )}/>
     </button>
   )

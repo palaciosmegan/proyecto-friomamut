@@ -95,7 +95,9 @@ export const Dropdown = ({ value, options, onChange, className }: DropdownProps)
         onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={clsx('btn btn-primary appearance-none cursor-pointer', className)}
+        // Boton de barra de herramientas, no accion principal: el azul de
+        // acento queda para "Guardar" y similares.
+        className={clsx('btn btn-secondary appearance-none cursor-pointer', className)}
       >
         {selected?.label ?? ''}
         <svg
@@ -103,7 +105,7 @@ export const Dropdown = ({ value, options, onChange, className }: DropdownProps)
             'pointer-events-none shrink-0 transition-transform duration-200',
             open && 'rotate-180',
           )}
-          xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+          xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"
         >
           <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
         </svg>
@@ -113,7 +115,9 @@ export const Dropdown = ({ value, options, onChange, className }: DropdownProps)
         <ul
           ref={menuRef}
           role="listbox"
-          className="fixed z-[100] max-h-[60vh] overflow-auto rounded-xl border border-white/14 bg-[rgba(13,30,50,0.98)] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
+          // Menu de macOS: material oscuro, esquinas de 10px, margen interno
+          // y la opcion resaltada con el azul de acento.
+          className="fixed z-[100] max-h-[60vh] overflow-auto p-1 rounded-[10px] border border-white/10 bg-[rgba(28,32,42,0.92)] backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.55)]"
           style={{ left: pos.left, top: pos.top, minWidth: pos.minWidth, visibility: pos.ready ? 'visible' : 'hidden' }}
         >
           {options.map(o => (
@@ -123,12 +127,13 @@ export const Dropdown = ({ value, options, onChange, className }: DropdownProps)
               aria-selected={o.value === value}
               onClick={() => handleSelect(o.value)}
               className={clsx(
-                'cursor-pointer px-4 py-2 text-sm transition-colors',
-                o.value === value
-                  ? 'bg-white/14 text-white font-semibold'
-                  : 'text-white/70',
+                'flex items-center gap-2 cursor-pointer pl-2 pr-4 py-1.5 rounded-[6px] text-[13px] transition-colors',
+                'hover:bg-[#0a84ff] hover:text-white',
+                o.value === value ? 'text-white font-medium' : 'text-white/80',
               )}
             >
+              {/* Tilde en la opcion actual, como en los menus de macOS */}
+              <span className="w-3 text-xs" aria-hidden>{o.value === value ? '✓' : ''}</span>
               {o.label}
             </li>
           ))}

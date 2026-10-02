@@ -36,12 +36,13 @@ export const SensorTable = memo(({ sensores, pendingChanges, onOffsetChange, onV
   }
 
   return (
-    <div className="flex flex-1 min-h-0 min-w-0 h-full justify-center overflow-y-auto">
+    // Cada mitad del tunel en un panel con el material de las barras.
+    <div className="hmi-material rounded-xl px-3 flex flex-1 min-h-0 min-w-0 h-full justify-center overflow-y-auto">
       <table className="border-collapse w-fit h-full">
         <thead>
-          <tr className="border-b border-[var(--color-border-default)]">
+          <tr className="border-b border-white/[0.08]">
             {['', 'Descripción', 'Corrección', 'Temperatura', 'Auto'].map(col => (
-              <th key={col} className="py-2 short:py-0.5 text-center text-s font-medium tracking-wider uppercase text-[var(--color-blue-soft)]">
+              <th key={col} className="py-2 short:py-0.5 text-center text-[11px] font-medium tracking-wider uppercase text-white/45">
                 {col}
               </th>
             ))}
@@ -52,7 +53,7 @@ export const SensorTable = memo(({ sensores, pendingChanges, onOffsetChange, onV
             {sensores.map(sensor => {
               const change = getChange(sensor)
               return (
-                <tr key={sensor.id} className="border-separate border-spacing-2 border-[var(--color-border-subtle)]">
+                <tr key={sensor.id} className="border-b border-white/[0.05] last:border-b-0">
                   <td className="px-3">
                     <Toggle
                       checked={change.visibilidad}
@@ -81,7 +82,7 @@ export const SensorTable = memo(({ sensores, pendingChanges, onOffsetChange, onV
                     <button
                       type="button"
                       onClick={() => autocalibrar(sensor)}
-                      className="btn btn-primary px-2 py-1 text-[0.65rem] short:px-1.5 short:py-0.5 short:text-[0.55rem] tracking-wide uppercase"
+                      className="btn btn-secondary btn-sm"
                       disabled={autoCalibrated?.has(sensor.codigoLectura)}
                     >
                       auto calibrar

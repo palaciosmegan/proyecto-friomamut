@@ -1,4 +1,3 @@
-import { clsx } from "clsx";
 import type { Ambiente } from "../config/ambientes.config";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Dropdown } from "./Dropdown";
@@ -34,68 +33,49 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 	}
 
 	return (
-		<header className="w-full my-[20px]">
+		// Barra inferior: el mismo material que la superior (BarraSuperior), y la
+		// tira de tuneles como control segmentado de macOS, igual que el
+		// selector de nivel. Antes era una pildora con degrade azul, resplandor
+		// turquesa y seis sombras superpuestas: no se parecia a nada mas de la
+		// pantalla.
+		<header className="w-full shrink-0 px-2 sm:px-4 lg:px-8 mt-3 mb-4">
 			{/*
-				  Flex en vez de grid de tres columnas fijas. Con el grid, la
-				  tira de tuneles vivia en una columna "auto" que podia crecer
-				  mas que el espacio real y terminaba por debajo del
-				  desplegable de la derecha: el ultimo tunel quedaba tapado.
-				  Asi la tira ocupa lo que sobra (min-w-0 para que pueda
-				  achicarse) y el desplegable nunca se pisa con ella.
+				  Flex y no grid de tres columnas fijas: con el grid, la tira de
+				  tuneles vivia en una columna "auto" que podia crecer mas que el
+				  espacio real y terminaba debajo del desplegable de la derecha. Asi
+				  la tira ocupa lo que sobra (min-w-0 para que pueda achicarse) y el
+				  desplegable nunca se pisa con ella.
 				*/}
-			<nav className="flex items-center gap-2 w-full max-w-full px-2 sm:px-4 lg:px-8">
-				<div className="shrink-0">
-					{chip !== null && chip !== undefined && (
-						<Chip
-							label={chip?.label}
-							variant={chip?.variant}
-						/>
-					)}
-				</div>
-				{hideTabs ?
-					null
-					:
-					(
-						<div
-							className="
-					flex items-center rounded-full px-1 py-1
-					min-w-0 mx-auto overflow-x-auto overscroll-x-contain
-					[scrollbar-width:none] [&::-webkit-scrollbar]:hidden
-					bg-[linear-gradient(135deg,rgba(13,58,110,0.94)_0%,rgba(0,44,100,0.9)_100%)]
-					border border-white/14
-					shadow-[0_20px_60px_rgba(0,0,0,0.6),0_6px_20px_rgba(0,0,0,0.4),0_0_0_1px_rgba(94,231,223,0.2),inset_0_1px_0_rgba(255,255,255,0.28),0_0_40px_rgba(255,255,255,0.06),0_0_60px_rgba(94,231,223,0.12)]
-					">
-							{TABS.map(({ id, label }) => (
-								<button
-									key={id}
-									onClick={() => onSelect(id)}
-									className="relative shrink-0 px-2 sm:px-3 lg:px-4 py-2 rounded-full text-sm tabular-nums transition-all duration-200 z-10"
-								>
-									<span
-										className={clsx(
-											"absolute inset-0 rounded-full transition-all duration-200",
-											"border border-white/22 shadow-[0_2px_12px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.18)]",
-											activeId === id
-												? "opacity-100 scale-100 bg-white/14"
-												: "opacity-0 scale-90 bg-transparent"
-										)}
-									/>
-									<span
-										className={clsx(
-											"relative z-10 transition-all duration-200 font-semibold",
-											activeId === id
-												? "text-[var(--color-text-primary)]"
-												: "text-[var(--color-text-muted)] font-medium",
-										)}
-									>
-										{etiqueta(label)}
-									</span>
-								</button>
-							))}
-						</div>
-					)}
-				<div className="relative shrink-0 ml-auto">
-					{/* Dropdown custom en vez de select para prevenir bug de overflow */}
+			<nav className="hmi-material flex items-center gap-3 w-full max-w-full px-3 py-2 rounded-xl">
+				{chip !== null && chip !== undefined && (
+					<div className="shrink-0">
+						<Chip label={chip?.label} variant={chip?.variant} />
+					</div>
+				)}
+				{hideTabs ? (
+					<div className="flex-1" />
+				) : (
+					<div
+						role="tablist"
+						aria-label="Túneles"
+						className="hmi-segmentado min-w-0 mx-auto overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+					>
+						{TABS.map(({ id, label }) => (
+							<button
+								key={id}
+								role="tab"
+								aria-current={activeId === id}
+								aria-selected={activeId === id}
+								onClick={() => onSelect(id)}
+								className="hmi-segmento shrink-0 px-2.5 sm:px-3"
+							>
+								{etiqueta(label)}
+							</button>
+						))}
+					</div>
+				)}
+				<div className="relative shrink-0">
+					{/* Dropdown propio en vez de select, para evitar un bug de overflow */}
 					<Dropdown
 						value={pathname}
 						options={ROUTES}

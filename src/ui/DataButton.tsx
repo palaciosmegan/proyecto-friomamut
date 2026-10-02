@@ -66,6 +66,9 @@ export const DataButton = memo(({
 }: DataButtonProps) => {
   const outOfRangeStyle = habilitado && !isInNormalRange(valor, id) && id.substring(0, 1) !== 'A'
 
+  // El punto verde de "leyendo bien" va FIJO. En un HMI industrial el
+  // parpadeo se reserva para lo que pide atencion (ISA-101); con todas las
+  // tarjetas latiendo a la vez, una alarma de verdad no se distinguiria.
   const isInAnActiveProcess = sensorId !== undefined && sensorId !== null
   // Setpoint, retorno, humedad, ICAD: se dibujan como una sonda mas pero
   // no se habilitan ni deshabilitan.
@@ -101,14 +104,14 @@ export const DataButton = memo(({
           'flex flex-row items-center justify-between gap-1 rounded-md border pl-1.5 pr-1.5 py-[2px]',
           'w-full min-w-0 max-w-[7rem] h-full min-h-0 max-h-[2.75rem] overflow-hidden',
           'select-none outline-none transition-colors duration-150 active:scale-95',
-          habilitado ? 'border-green-500/40' : 'border-white/10 bg-[#7b7b7b]',
+          habilitado ? 'border-white/[0.10]' : 'border-white/10 bg-[#7b7b7b]',
         )}
       >
         <span className={clsx(
           'flex min-w-0 items-center gap-[3px] text-[0.5rem] md:text-[0.55rem] lg:text-[0.65rem] font-semibold leading-[1.1]',
           habilitado ? 'text-[#d7d7d7]' : 'text-[#c7c7c7]'
         )}>
-          {habilitado && enRango && <IconDot className="shrink-0 text-green-400 animate-pulse" />}
+          {habilitado && enRango && <IconDot className="shrink-0 text-green-400" />}
           {outOfRangeStyle && <IconDot className="shrink-0 text-[#8b1e1e]" />}
           <span className="flex flex-col min-w-0 text-left">
             {tunel && <span className="truncate">{tunel}</span>}
@@ -139,12 +142,14 @@ export const DataButton = memo(({
         boxShadow: NIVEL_MARCA[nivel],
       }}
       className={clsx(
-        'items-center rounded-md border lg:whitespace-nowrap',
+        'items-center rounded-lg border lg:whitespace-nowrap',
         llenar ? 'w-full min-w-0 py-1.5 px-1' : 'sm:w-15 lg:w-20 xl:w-22 2xl:w-25',
         'flex flex-col py-2 px-2 gap-0.2',
         'select-none outline-none transition-colors duration-150',
+        // Borde neutro: el color de la tarjeta lo dan el punto (leyendo
+        // bien) y el borde rojo (fuera de rango), no el marco de todas.
         habilitado
-          ? 'border-green-500/40'
+          ? 'border-white/[0.10]'
           : 'border-white/10 bg-[#7b7b7b]',
         // Las tarjetas de contexto (A01..A09) llevan EL MISMO ancho que las
         // sondas. Antes tenian w-fit, asi que cada una media distinto segun
@@ -157,7 +162,7 @@ export const DataButton = memo(({
     >
       <span className={clsx('flex items-start gap-[2px]', llenar && 'min-w-0 max-w-full')}>
         {habilitado && isInNormalRange(valor, id) && (
-          <IconDot className="shrink-0 text-green-400 animate-pulse mt-[1px]" />
+          <IconDot className="shrink-0 text-green-400 mt-[1px]" />
         )}
         {outOfRangeStyle && (
           <IconDot className="shrink-0 text-[#8b1e1e] mt-[1px]" />

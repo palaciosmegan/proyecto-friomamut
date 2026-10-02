@@ -457,81 +457,132 @@
     box-shadow: var(--shadow-card), var(--glow-teal);
   }
 
+  /* --- Lenguaje visual del HMI -------------------------------------------
+     Botones, material y control segmentado al estilo de macOS (Human
+     Interface Guidelines), llevados a un HMI industrial: rectangulos
+     redondeados en vez de pildoras, un solo color de acento (azul) para la
+     accion principal, y el verde/rojo/ambar reservados para estados
+     (ISA-101). Antes los botones eran pildoras con degrade y resplandor. */
+
+  /* Material: el fondo translucido de las barras y paneles. */
+  .hmi-material {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    backdrop-filter: blur(24px) saturate(140%);
+  }
+
+  /* Control segmentado: un riel apenas mas claro que el fondo y el segmento
+     elegido levantado. Lo usan el selector de nivel y la tira de tuneles. */
+  .hmi-segmentado {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .hmi-segmento {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
+    font-variant-numeric: tabular-nums;
+    transition: background-color 150ms, color 150ms;
+    white-space: nowrap;
+  }
+  .hmi-segmento:hover {
+    color: #fff;
+  }
+  .hmi-segmento[aria-checked="true"],
+  .hmi-segmento[aria-current="true"] {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
   /* --- Buttons --- */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--spacing-2);
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
+    font-family: var(--font-body);
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 0.01em;
-    padding: var(--spacing-3) var(--spacing-6);
-    border-radius: var(--radius-full);
-    border: none;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
     cursor: pointer;
     transition:
-      transform var(--duration-fast) var(--ease-spring),
-      box-shadow var(--duration-base) var(--ease-out),
-      opacity var(--duration-fast);
+      background-color 150ms,
+      opacity var(--duration-fast),
+      transform var(--duration-fast);
     position: relative;
     white-space: nowrap;
     text-decoration: none;
   }
   .btn:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
   .btn:disabled {
     opacity: 0.4;
     pointer-events: none;
   }
 
+  /* Accion principal: el azul de acento. Una sola por pantalla. */
   .btn-primary {
-    background: var(--gradient-primary);
+    background: #0a84ff;
     color: #fff;
-    box-shadow: 0 4px 20px rgba(21, 101, 192, 0.35);
   }
-  .btn-primary:active {
-    transform: scale(0.97);
+  .btn-primary:hover {
+    background: #2a95ff;
   }
+  /* Accion secundaria: relleno gris translucido. */
   .btn-secondary {
-    background: transparent;
-    color: var(--color-text-primary);
-    border: 1px solid var(--color-border-strong);
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.16);
   }
   .btn-ghost {
     background: transparent;
     color: var(--color-text-secondary);
-    border: none;
   }
   .btn-teal {
-    background: linear-gradient(
-      135deg,
-      var(--color-teal) 0%,
-      var(--color-green-bright) 100%
-    );
+    background: #0a84ff;
     color: #fff;
-    box-shadow: 0 4px 20px rgba(0, 131, 143, 0.3);
   }
   .btn-sm {
-    font-size: var(--text-xs);
-    padding: var(--spacing-2) var(--spacing-4);
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11px;
+    border-radius: 6px;
   }
   .btn-lg {
-    font-size: var(--text-md);
-    padding: var(--spacing-4) var(--spacing-8);
+    height: 40px;
+    padding: 0 18px;
+    font-size: 15px;
   }
   .btn-xl {
-    font-size: var(--text-lg);
-    padding: var(--spacing-5) var(--spacing-10);
-    border-radius: var(--radius-2xl);
+    height: 48px;
+    padding: 0 24px;
+    font-size: 17px;
+    border-radius: 10px;
   }
   .btn-icon {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     padding: 0;
-    border-radius: var(--radius-full);
+    border-radius: 8px;
   }
 
   /* --- Inputs --- */
