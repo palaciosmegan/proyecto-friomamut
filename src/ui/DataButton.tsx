@@ -12,6 +12,47 @@ type DataButtonProps = Pick<Sensor, 'id' | 'sensorId' | 'valor' | 'habilitado' |
   // usa cuando el tunel muestra los dos niveles a la vez y cada lugar tiene
   // la mitad de alto.
   compacto?: boolean
+  // Ocupa el ancho de su lugar en vez del ancho fijo. Lo usan las tarjetas
+  // de contexto cuando la franja del evaporador se parte en dos columnas.
+  llenar?: boolean
+}
+
+// Rotulo de las tarjetas de contexto (las que no son sondas).
+const ROTULO_CONTEXTO: Record<string, string> = {
+  A01: 'AMBIENTE',
+  A02: 'RETORNO',
+  A03: 'P. PAL DER',
+  A04: 'P. VEN.',
+  A05: 'CAUDAL',
+  A06: 'P. PAL IZQ',
+  A07: 'SETPOINT',
+  A08: 'HUMEDAD',
+  A09: 'ICAD',
+  A10: 'ΔP VEN.',
+  A11: 'ΔP PALLET',
+  A12: 'ESTADO',
+}
+
+// Version corta, para cuando la franja del evaporador va en dos columnas
+// y la pantalla es chica. Son las abreviaturas del catalogo de sensores.
+const ROTULO_CORTO: Record<string, string> = {
+  A01: 'AMB.',
+  A02: 'RET.',
+  A07: 'SETP.',
+  A08: 'HR',
+  A05: 'CAU.',
+  A04: 'P.VEN',
+  A10: 'ΔP.VEN',
+  A11: 'ΔP.PAL',
+}
+
+// Los valores grandes (el caudal anda por 120000 m3/h) van en miles:
+// "119.7" con la unidad "mil m3/h". Seis cifras no entran en una tarjeta de
+// la franja del evaporador.
+const MIL = 10000
+function formatear(valor: number) {
+  if (Math.abs(valor) >= MIL) return (valor / 1000).toFixed(1)
+  return Number.isInteger(valor) && valor > 10 ? String(valor) : valor.toFixed(1)
 }
 
 function isInNormalRange(value: number | null, id: string) {
@@ -22,7 +63,7 @@ function isInNormalRange(value: number | null, id: string) {
 }
 
 export const DataButton = memo(({
-  id, sensorId, valor, habilitado, orientation, nivel = 1, posicion, unidad, onToggle, imageVariant, compacto = false
+  id, sensorId, valor, habilitado, orientation, nivel = 1, posicion, unidad, onToggle, imageVariant, compacto = false, llenar = false
 }: DataButtonProps) => {
   const outOfRangeStyle = habilitado && !isInNormalRange(valor, id) && id.substring(0, 1) !== 'A'
 
@@ -99,7 +140,8 @@ export const DataButton = memo(({
         boxShadow: NIVEL_MARCA[nivel],
       }}
       className={clsx(
-        'items-center rounded-md border lg:whitespace-nowrap sm:w-15 lg:w-20 xl:w-22 2xl:w-25',
+        'items-center rounded-md border lg:whitespace-nowrap',
+        llenar ? 'w-full min-w-0 py-1.5 px-1' : 'sm:w-15 lg:w-20 xl:w-22 2xl:w-25',
         'flex flex-col py-2 px-2 gap-0.2',
         'select-none outline-none transition-colors duration-150',
         habilitado
@@ -110,22 +152,28 @@ export const DataButton = memo(({
         // el largo de su rotulo y la columna izquierda quedaba despareja:
         // "ICAD" angosta, "SETPOINT" ancha. Con el ancho comun la grilla se
         // lee como una sola pieza.
-        !isInAnActiveProcess && 'w-17 sm:w-20 lg:w-24 xl:w-27 2xl:w-30 py-2.5 px-2.5 gap-1',
+        !isInAnActiveProcess && !llenar && 'w-17 sm:w-20 lg:w-24 xl:w-27 2xl:w-30 py-2.5 px-2.5 gap-1',
         esContexto ? 'cursor-default' : 'active:scale-95'
       )}
     >
-      <span className='flex items-start gap-[2px]'>
+      <span className={clsx('flex items-start gap-[2px]', llenar && 'min-w-0 max-w-full')}>
         {habilitado && isInNormalRange(valor, id) && (
-          <IconDot className="text-green-400 animate-pulse mt-[1px]" />
+          <IconDot className="shrink-0 text-green-400 animate-pulse mt-[1px]" />
         )}
         {outOfRangeStyle && (
-          <IconDot className="text-[#8b1e1e] mt-[1px]" />
+          <IconDot className="shrink-0 text-[#8b1e1e] mt-[1px]" />
         )}
         <p className={clsx(
-          'text-s sm:text-[0.6rem] lg:text-xs align-baseline leading-none font-semibold mb-1',
+          llenar ? 'truncate text-[0.5rem] md:text-[0.55rem] xl:text-[0.6rem] 2xl:text-xs' : 'text-s sm:text-[0.6rem] lg:text-xs',
+          'align-baseline leading-none font-semibold mb-1',
           habilitado ? 'text-[#d7d7d7]' : 'text-[#c7c7c7]'
         )}>
-          {id === 'A01' ? 'AMBIENTE' : id === 'A02' ? 'RETORNO' : id === 'A03' ? 'P. PAL DER' : id === 'A04' ? 'P. VEN.' : id === 'A05' ? 'CAU' : id === 'A06' ? 'P. PAL IZQ' : id === 'A07' ? 'SETPOINT' : id === 'A08' ? 'HUMEDAD' : id === 'A09' ? 'ICAD' : (
+          {llenar && ROTULO_CORTO[id] ? (
+            <>
+              <span className="2xl:hidden">{ROTULO_CORTO[id]}</span>
+              <span className="hidden 2xl:inline">{ROTULO_CONTEXTO[id]}</span>
+            </>
+          ) : ROTULO_CONTEXTO[id] ?? (
             <>
               {id}
               <span className="hidden short:hidden 2xl:inline"> · {orientation}</span>
@@ -137,17 +185,18 @@ export const DataButton = memo(({
       {valor !== null && (isInNormalRange(valor, id) || id.substring(0, 1) == 'A') ? (
         <div className={clsx("flex items-baseline gap-[4px]", (posicion >= 100 && imageVariant === 'H') && 'flex-col')}>
           <span className={clsx(
-            'text-lg lg:text-xl  font-bold tabular-nums leading-none',
+            llenar ? 'text-sm lg:text-base xl:text-lg' : 'text-lg lg:text-xl',
+            'font-bold tabular-nums leading-none',
             habilitado ? 'text-white' : 'text-[#c7c7c7]'
           )}>
-            {Number.isInteger(valor) && valor > 10 ? valor : valor.toFixed(1)}
+            {formatear(valor)}
           </span>
           <span className={clsx(
             'text-xxs lg:text-xs font-semibold leading-none',
             habilitado ? 'text-[#d7d7d7]' : 'text-[#c7c7c7]',
             (posicion >= 100 && imageVariant == 'H') && 'text-center w-full'
           )}>
-            {unidad}
+            {Math.abs(valor) >= MIL ? `mil ${unidad}` : unidad}
           </span>
         </div>
       ) : (

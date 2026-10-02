@@ -5,6 +5,8 @@ import { useRootData } from '../RootDataContext'
 import type { Sensor } from '../types/sensor.types'
 import { DataButton } from '../ui/DataButton'
 import { SelectorNivel, type VistaNivel } from '../ui/SelectorNivel'
+import { EstadoTunel } from '../ui/EstadoTunel'
+import { clsx } from 'clsx'
 import { Message } from '../ui/Message'
 import { Chip } from '../ui/Chip'
 import { Nav } from '../ui/Nav'
@@ -159,7 +161,12 @@ const GRID_CONFIG: Record<string, { columns: string; rows: string; posiciones: R
   E: { columns: '3.3fr repeat(8, 1fr) 2.7fr', rows: 'repeat(7, 1fr)', posiciones: DEFAULT_POSICIONES },
   F: { columns: '3.3fr repeat(8, 1fr) 2.7fr', rows: 'repeat(7, 1fr)', posiciones: DEFAULT_POSICIONES },
   G: { columns: '1.2fr repeat(8, 1fr) 1.35fr', rows: '1fr 1fr 1fr 2.2fr 1fr 1fr 1fr', posiciones: G_POSICIONES },
-  H: { columns: '1.3fr repeat(10, 1fr) 0.7fr', rows: '0.45fr repeat(2, 1fr) 10px repeat(2, 1fr) 0.4fr', posiciones: H_POSICIONES, ajustes: H_AJUSTES },
+  // minmax(0, ...) y no fr pelado: un fr solo no deja que la pista sea mas
+  // chica que su contenido, asi que una tarjeta ancha agrandaba su columna
+  // y corria todos los pallets respecto del dibujo. Con minmax(0, ...) las
+  // pistas quedan atadas a la proporcion de la imagen y el contenido se
+  // adapta a ellas.
+  H: { columns: 'minmax(0, 1.3fr) repeat(10, minmax(0, 1fr)) minmax(0, 0.7fr)', rows: 'minmax(0, 0.45fr) repeat(2, minmax(0, 1fr)) 10px repeat(2, minmax(0, 1fr)) minmax(0, 0.4fr)', posiciones: H_POSICIONES, ajustes: H_AJUSTES },
 }
 
 // DOBLE ALTURA EN UNA SOLA VISTA ("Todos")
@@ -179,7 +186,7 @@ const GRID_CONFIG: Record<string, { columns: string; rows: string; posiciones: R
 // 0.45 y 0.4) porque cada fr ahora vale la mitad: asi los carriles ocupan
 // exactamente la misma franja del dibujo que antes y cada tarjeta sigue
 // sobre su pallet.
-const H_FILAS_DOBLES = '0.9fr repeat(4, 1fr) 10px repeat(4, 1fr) 0.8fr'
+const H_FILAS_DOBLES = 'minmax(0, 0.9fr) repeat(4, minmax(0, 1fr)) 10px repeat(4, minmax(0, 1fr)) minmax(0, 0.8fr)'
 
 // Fila de la H simple -> [fila del nivel 2, fila del nivel 1] en la doble.
 const H_FILA_DOBLE: Record<number, [number, number]> = {
@@ -275,9 +282,10 @@ interface SensorPinProps {
   onToggle: (id: string) => void
   imageVariant: string
   compacto?: boolean
+  llenar?: boolean
 }
 
-const SensorPin = memo(({ sensor, onToggle, imageVariant, compacto = false }: SensorPinProps) => {
+const SensorPin = memo(({ sensor, onToggle, imageVariant, compacto = false, llenar = false }: SensorPinProps) => {
   const handleClick = useCallback(() => onToggle(sensor.id), [sensor.id, onToggle])
   return (
     <DataButton
@@ -299,6 +307,7 @@ const SensorPin = memo(({ sensor, onToggle, imageVariant, compacto = false }: Se
       posicion={sensor.posicion}
       imageVariant={imageVariant}
       compacto={compacto}
+      llenar={llenar}
     />
   )
 })
@@ -350,6 +359,10 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
     for (const g of grupos.values()) g.sensores.sort((a, b) => (b.nivel ?? 1) - (a.nivel ?? 1))
     return [...grupos]
   }, [sensores, hayNivel2, vista, grillaDoble])
+
+  const aire = sensoresPorPosicion.filter(([, g]) => g.posicion > 100 && g.posicion < 110)
+  const equipo = sensoresPorPosicion.filter(([, g]) => g.posicion > 110 && g.posicion < 120)
+  const franjaDoble = aire.length > 0 && equipo.length > 0
 
   // Rotulos INT/EXT a la derecha del dibujo. En la grilla doble cada uno
   // abarca las dos medias filas (nivel 2 y nivel 1) de su cara.
@@ -411,13 +424,22 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
               />
             ))}
             {ambientSensorsAreColumnStyle && (
+              // Franja del evaporador: datos del aire a la izquierda
+              // (101..109: ambiente, retorno, setpoint, humedad) y del equipo
+              // a la derecha (111..119: presiones, caudal, ICAD). Si un tunel
+              // solo tiene uno de los dos grupos, va una sola columna como
+              // antes. El estado del tunel (120) no va aca: va arriba.
               <div
-                className="flex flex-col justify-evenly items-center min-h-0"
+                className={clsx('flex min-h-0 px-[3px]', franjaDoble ? 'gap-[3px]' : 'justify-center')}
                 style={{ gridColumn: 1, gridRow: '1 / -1', alignSelf: 'stretch' }}
               >
-                {sensoresPorPosicion.filter(([, g]) => g.posicion > 100).map(([clave, g]) => (
-                  <div key={clave} className="shrink-0">
-                    <SensorPin sensor={g.sensores[0]} onToggle={handleToggle} imageVariant={imageVariant} />
+                {[aire, equipo].filter(lista => lista.length > 0).map((lista, i) => (
+                  <div key={i} className="flex flex-1 min-w-0 flex-col justify-evenly items-center min-h-0">
+                    {lista.map(([clave, g]) => (
+                      <div key={clave} className={franjaDoble ? 'w-full' : 'shrink-0'}>
+                        <SensorPin sensor={g.sensores[0]} onToggle={handleToggle} imageVariant={imageVariant} llenar={franjaDoble} />
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
@@ -452,6 +474,7 @@ export function Tuneles() {
   // aparece si el tunel que se mira tiene sensores en el nivel 2.
   const [vista, setVista] = useState<VistaNivel>('todos')
   const hayNivel2 = activeTab !== null && (sensoresMap[activeTab] ?? []).some(s => s.nivel === 2)
+  const estadoTunel = activeTab !== null ? (sensoresMap[activeTab] ?? []).find(s => s.id === 'A12')?.valor : undefined
 
   return (
     <div className="flex flex-col h-dvh overflow-hidden pt-4">
@@ -467,6 +490,7 @@ export function Tuneles() {
             label={processActive ? "Proceso activo" : "Sin proceso activo"}
             variant={processActive ? "green" : "gray"}
           />
+          {estadoTunel != null && <EstadoTunel valor={estadoTunel} />}
           {hayNivel2 && <SelectorNivel value={vista} onChange={setVista} />}
         </div>
       )}
