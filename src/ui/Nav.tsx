@@ -1,5 +1,4 @@
 import { clsx } from "clsx";
-import { useEffect, useRef } from "react";
 import type { Ambiente } from "../config/ambientes.config";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Dropdown } from "./Dropdown";
@@ -23,29 +22,16 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 	const { pathname } = useLocation()
 	const navigate = useNavigate()
 
-	// La barra tiene doce tuneles y antes no entraba: el contenedor era un
-	// flex sin scroll ni wrap, asi que en cuanto faltaba ancho los ultimos
-	// quedaban cortados y no habia forma de llegar a ellos. Ahora la tira
-	// scrollea en horizontal, y al cambiar de tunel se trae el activo a la
-	// vista -- si no, al entrar con el 12 seleccionado la barra arranca
-	// mostrando el 01 y parece que no esta.
-	const tiraRef = useRef<HTMLDivElement>(null)
-
-	// Con muchos ambientes "TUNEL 01" no entra doce veces en una pantalla
-	// angosta. A partir de nueve se muestra solo el numero: el desplegable
-	// de al lado ya dice de que seccion se trata, asi que la palabra
-	// repetida doce veces no agrega nada y es lo que hacia que la barra no
-	// entrara. El scroll queda igual como red de seguridad.
-	const compacto = TABS.length > 8
-	const etiqueta = (label: string) =>
-		compacto ? (label.match(/\d+/)?.[0] ?? label) : label
-
-	useEffect(() => {
-		const tira = tiraRef.current
-		if (!tira || activeId === null) return
-		const activo = tira.querySelector<HTMLElement>(`[data-tab-id="${activeId}"]`)
-		activo?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-	}, [activeId, TABS.length])
+	// "TUNEL 01" doce veces no entra en una pantalla angosta, y repetir la
+	// palabra no aporta: el desplegable de al lado ya dice que seccion es.
+	// Se muestra T01 ... T12, que es como se los nombra en planta.
+	//
+	// Si la etiqueta no tiene numero se deja tal cual, para no romper otras
+	// secciones que usen esta misma barra.
+	const etiqueta = (label: string) => {
+		const n = label.match(/\d+/)
+		return n ? `T${n[0].padStart(2, '0')}` : label
+	}
 
 	return (
 		<header className="w-full my-[20px]">
@@ -71,7 +57,6 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 					:
 					(
 						<div
-							ref={tiraRef}
 							className="
 					flex items-center rounded-full px-1 py-1
 					min-w-0 mx-auto overflow-x-auto overscroll-x-contain
@@ -83,12 +68,8 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 							{TABS.map(({ id, label }) => (
 								<button
 									key={id}
-									data-tab-id={id}
 									onClick={() => onSelect(id)}
-									className={clsx(
-										"relative shrink-0 py-2 rounded-full text-sm transition-all duration-200 z-10",
-										compacto ? "px-3 sm:px-3.5 md:px-4 tabular-nums" : "px-3 sm:px-4 md:px-5"
-									)}
+									className="relative shrink-0 px-2 sm:px-3 lg:px-4 py-2 rounded-full text-sm tabular-nums transition-all duration-200 z-10"
 								>
 									<span
 										className={clsx(
