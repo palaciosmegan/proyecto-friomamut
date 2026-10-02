@@ -134,8 +134,9 @@ activo") aparece el selector **Todos | Nivel 1 | Nivel 2**.
   carril de abajo:   INT N2 | INT N1 | EXT N1 | EXT N2
   ```
 
-  Las tarjetas van en versión compacta (`DataButton compacto`): código en
-  dos renglones (T06 / S01) y valor al lado, con el ancho del pallet.
+Las sondas de la H van **siempre** con la tarjeta compacta (`DataButton
+compacto`), con uno o dos niveles y en cualquier vista: código en dos
+renglones (T06 / S01) y valor al lado, con el ancho del pallet.
 
 El nivel 2 se marca con un azul más claro y una franja gris a la izquierda
 (`NIVEL_BG`, `NIVEL_MARCA`). **Nada de verde**: en esta pantalla el verde, el

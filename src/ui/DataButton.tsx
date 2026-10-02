@@ -8,9 +8,8 @@ type DataButtonProps = Pick<Sensor, 'id' | 'sensorId' | 'valor' | 'habilitado' |
   unidad: string
   onToggle: () => void
   imageVariant: string
-  // La misma tarjeta en chico: codigo arriba y valor abajo. Es la que se
-  // usa cuando el tunel muestra los dos niveles a la vez y cada lugar tiene
-  // la mitad de alto.
+  // Tarjeta compacta: codigo en dos renglones (T06 / S01) y el valor al
+  // lado. Es la de todas las sondas de la H, con uno o dos niveles.
   compacto?: boolean
   // Ocupa el ancho de su lugar en vez del ancho fijo. Lo usan las tarjetas
   // de contexto cuando la franja del evaporador se parte en dos columnas.

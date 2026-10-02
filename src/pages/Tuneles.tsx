@@ -236,11 +236,13 @@ interface CeldaSensoresProps {
   onToggle: (id: string) => void
   // Con grillaDoble la celda es de UN nivel y va en su media fila.
   grillaDoble?: boolean
+  // Tarjeta compacta (T06 / S01 y el valor al lado), con el ancho del pallet.
+  compacto?: boolean
   nivel?: number
 }
 
 // Los sensores de una misma posición, juntos en la celda
-const CeldaSensores = memo(({ posicion, sensores, imageVariant, onToggle, grillaDoble = false, nivel = 1 }: CeldaSensoresProps) => {
+const CeldaSensores = memo(({ posicion, sensores, imageVariant, onToggle, grillaDoble = false, compacto = false, nivel = 1 }: CeldaSensoresProps) => {
   const align = getSensorSelfAlign(imageVariant, posicion)
   const spacer = align !== 'center' && <div style={{ flex: `0 1 ${MARGEN_CELDA}`, minHeight: 0 }} />
   const pos = getGridPos(posicion, imageVariant)
@@ -255,14 +257,14 @@ const CeldaSensores = memo(({ posicion, sensores, imageVariant, onToggle, grilla
         justifyContent: align === 'end' ? 'flex-end' : align === 'start' ? 'flex-start' : 'center',
         // En la grilla doble la tarjeta toma el ancho del pallet, con un
         // margen chico para que no se toque con la de al lado.
-        ...(grillaDoble ? { justifySelf: 'stretch', padding: '1px 2px', minWidth: 0 } : {}),
+        ...(compacto ? { justifySelf: 'stretch', padding: '1px 2px', minWidth: 0 } : {}),
         ...GRID_CONFIG[imageVariant]?.ajustes?.[posicion],
       }}
     >
       {align === 'start' && spacer}
       {sensores.map(s => (
-        <div key={s.id} className={grillaDoble ? 'flex flex-1 min-h-0 min-w-0 items-center justify-center' : 'shrink-0'}>
-          <SensorPin sensor={s} onToggle={onToggle} imageVariant={imageVariant} compacto={grillaDoble} />
+        <div key={s.id} className={compacto ? 'flex flex-1 min-h-0 min-w-0 items-center justify-center' : 'shrink-0'}>
+          <SensorPin sensor={s} onToggle={onToggle} imageVariant={imageVariant} compacto={compacto} />
         </div>
       ))}
       {align === 'end' && spacer}
@@ -342,6 +344,11 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
   // deja aislar uno, como el interruptor "Segundo nivel" del editor de
   // procesos de la aplicacion.
   const grillaDoble = hayNivel2 && vista === 'todos' && imageVariant === 'H'
+  // En la H las sondas van SIEMPRE con la tarjeta compacta, haya uno o dos
+  // niveles y se mire el que se mire: la misma tarjeta en todas las vistas.
+  // Antes la compacta salia solo en "Todos" y en las demas aparecia la
+  // grande, asi que el mismo tunel cambiaba de aspecto segun el selector.
+  const tarjetaCompacta = imageVariant === 'H'
 
   const ambientSensorsAreColumnStyle = imageVariant === 'H'
   const sensoresPorPosicion = useMemo(() => {
@@ -420,6 +427,7 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
                 imageVariant={imageVariant}
                 onToggle={handleToggle}
                 grillaDoble={grillaDoble}
+                compacto={tarjetaCompacta}
                 nivel={g.nivel}
               />
             ))}
