@@ -83,10 +83,15 @@ export async function obtenerSensores(ambienteId: number): Promise<Sensor[]> {
   return getSensoresArray(data, ambienteId).map(normalizarSensor)
 }
 
+// 'id' es el Id del sensor en la base (sensorId). Va junto al registro
+// porque el registro solo no alcanza: dos sensores prestados de tuneles
+// distintos pueden tener el mismo (la S01 de T08 y la de T09 son las dos
+// registro 1), y la aplicacion apagaria el que encuentre primero.
 export async function actualizarSensorActivo(
   registroAmbienteEstructura: number,
   registroSensor: number,
   active: boolean,
+  sensorId?: number,
 ) {
   const url = getApiUrl('/api/environments/active-process/sensors/active')
 
@@ -95,7 +100,7 @@ export async function actualizarSensorActivo(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ambiente: registroAmbienteEstructura,
-      sensors: [{ sensor: registroSensor, active }],
+      sensors: [{ sensor: registroSensor, id: sensorId, active }],
     }),
   })
 

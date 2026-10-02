@@ -1,11 +1,11 @@
-import { memo, useCallback, useMemo } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { actualizarSensorActivo } from '../api/sensores.api'
 import type { Ambiente } from '../config/ambientes.config'
 import { useRootData } from '../RootDataContext'
 import type { Sensor } from '../types/sensor.types'
 import { DataButton } from '../ui/DataButton'
 import { NIVEL_BG } from '../config/niveles.config'
-import { Legend } from '../ui/Legend'
+import { Toggle } from '../ui/Toggle'
 import { Message } from '../ui/Message'
 import { Chip } from '../ui/Chip'
 import { Nav } from '../ui/Nav'
@@ -283,22 +283,30 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
     const nuevoEstado = !sensor.habilitado
     updateSensorHabilitado(ambiente.id, sensorId, nuevoEstado)
     wrapFunction(async () => {
-      await actualizarSensorActivo(sensor.registroAmbienteEstructura!, sensor.registroSensor!, nuevoEstado)
+      await actualizarSensorActivo(sensor.registroAmbienteEstructura!, sensor.registroSensor!, nuevoEstado, sensor.sensorId)
     }).catch(() => updateSensorHabilitado(ambiente.id, sensorId, !nuevoEstado))
   }, [sensores, ambiente.id, updateSensorHabilitado, wrapFunction])
 
   const sensoresLoaded = ambiente.id in sensoresMap
   const hayNivel2 = useMemo(() => sensores.some(s => s.nivel === 2), [sensores])
 
+  // Doble altura: se ve UN nivel a la vez, como en el editor de procesos
+  // de la aplicacion, que tiene el mismo interruptor "Segundo nivel".
+  // Mostrar los dos niveles apilados en la misma celda no entra en el
+  // dibujo: las tarjetas se pisaban entre carriles y se salian del tunel.
+  const [segundoNivel, setSegundoNivel] = useState(false)
+  const nivelVisible = hayNivel2 && segundoNivel ? 2 : 1
+
   const ambientSensorsAreColumnStyle = imageVariant === 'H'
   const sensoresPorPosicion = useMemo(() => {
     const grupos = new Map<number, Sensor[]>()
-    for (const s of sensores) grupos.set(s.posicion, [...(grupos.get(s.posicion) ?? []), s])
-    for (const grupo of grupos.values()) grupo.sort((a, b) => (b.nivel ?? 1) - (a.nivel ?? 1))
+    for (const s of sensores) {
+      // Las tarjetas de contexto (101+) no tienen nivel: se ven siempre.
+      if (s.posicion < 100 && (s.nivel ?? 1) !== nivelVisible) continue
+      grupos.set(s.posicion, [...(grupos.get(s.posicion) ?? []), s])
+    }
     return [...grupos]
-  }, [sensores])
-
-  console.log(sensoresPorPosicion)
+  }, [sensores, nivelVisible])
 
   const intExtLabel = (variant: string, row: number) => {
     const style = variant === 'H' ? { gridRow: row, gridColumn: 12, alignSelf: 'center', justifySelf: 'start' } : { gridRow: row, gridColumn: 10, alignSelf: 'center', justifySelf: 'start', marginLeft: '0.35rem' }
@@ -340,11 +348,12 @@ const TunelesPanel = memo(({ ambiente, imageVariant }: TunelesPanelProps) => {
         />
 
         {hayNivel2 && (
-          <div className="flex flex-col justify-center justify-self-end" style={{ gridArea: '1 / 10 / 1 / 12'}}>
-            <Legend items={[
-              { label: 'Nivel 1', color: NIVEL_BG[1] },
-              { label: 'Nivel 2', color: NIVEL_BG[2] },
-            ]} />
+          <div className="flex flex-col justify-center justify-self-end" style={{ gridArea: '1 / 9 / 1 / 12'}}>
+            <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-white/10 bg-[var(--color-abyss)]/85 backdrop-blur-sm text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] select-none cursor-pointer">
+              <span className="w-2.5 h-2.5 rounded-[3px] border border-green-500/40" style={{ backgroundColor: NIVEL_BG[nivelVisible] }} />
+              Segundo nivel
+              <Toggle checked={segundoNivel} onChange={() => setSegundoNivel(v => !v)} />
+            </label>
           </div>
         )}
 
