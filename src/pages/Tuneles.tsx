@@ -490,7 +490,7 @@ export function Tuneles() {
   const titulo = etiqueta.replace(/^t[uú]nel\s*/i, 'Túnel ')
 
   return (
-    <div className="flex flex-col h-dvh overflow-hidden pt-4">
+    <div className="flex flex-col h-dvh overflow-hidden">
       {/*
         El estado del proceso va ARRIBA y no dentro de la barra de abajo.
         Ahi ocupaba el lugar del primer tunel y empujaba la tira, que es
@@ -522,14 +522,16 @@ export function Tuneles() {
           derecha={estadoTunel != null && <DatoBarra rotulo="Estado del túnel" valor={textoEstadoTunel(estadoTunel)} />}
         />
       )}
-      <main className="flex-1 overflow-hidden pb-[30px] relative">
+      <main className="flex-1 overflow-hidden relative">
         {loaded && ambientes.length === 0 ? (
           <Message text="Sin tuneles configurados" />
         ) : (
           ambientes.map(
             (ambiente) =>
               ambiente.id === activeTab && (
-                <div key={ambiente.id} className="absolute inset-0 h-full">
+                // El dibujo con el mismo margen que las franjas: asi su borde
+                // izquierdo cae debajo del titulo y el derecho debajo del menu.
+                <div key={ambiente.id} className="absolute inset-0 h-full hmi-margen py-4">
                   <TunelesPanel
                     ambiente={ambiente}
                     imageVariant={ambiente.imageVariant ?? "A"}

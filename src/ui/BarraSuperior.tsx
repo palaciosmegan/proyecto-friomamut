@@ -12,15 +12,17 @@ interface BarraSuperiorProps {
 // Barra superior de todas las pantallas del HMI.
 //
 // Sigue la barra de herramientas de una ventana de macOS (Human Interface
-// Guidelines): el titulo y su contexto al principio, el control principal en
-// el centro y el estado o las acciones al final. Material translucido y una
-// linea fina; sin pildoras de colores, porque en un HMI industrial el color
-// se reserva para lo que significa algo (ISA-101).
+// Guidelines): pegada al borde de arriba, el titulo y su contexto al
+// principio, el control principal en el centro y el estado o las acciones al
+// final, con una linea fina contra el contenido. No es una tarjeta: asi el
+// selector del centro es la unica pieza con contorno. Sin pildoras de
+// colores, porque en un HMI industrial el color se reserva para lo que
+// significa algo (ISA-101).
 //
 // Tres columnas (1fr auto 1fr) y no flex: asi el control del centro queda en
 // el centro de verdad, sin importar lo largo del titulo o del estado.
 export const BarraSuperior = ({ titulo, subtitulo, centro, derecha }: BarraSuperiorProps) => (
-  <header className="hmi-material shrink-0 mx-2 sm:mx-4 lg:mx-8 mb-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-4 lg:px-5 py-2.5 rounded-xl">
+  <header className="hmi-franja hmi-margen shrink-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-3 border-b border-white/[0.08]">
     <div className="flex flex-col min-w-0">
       <h1 className="text-lg lg:text-xl font-semibold tracking-tight text-white leading-tight truncate" style={{ fontFamily: 'var(--font-body)' }}>
         {titulo}

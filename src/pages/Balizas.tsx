@@ -83,7 +83,7 @@ export function Balizas() {
 
   return (
     <>
-      <div className="flex flex-col h-dvh overflow-hidden pt-4">
+      <div className="flex flex-col h-dvh overflow-hidden">
         <BarraSuperior
           titulo="Balizas"
           subtitulo="Semáforo y objetivo INT / EXT de cada túnel"
@@ -95,7 +95,7 @@ export function Balizas() {
         />
         <main className="flex-1 overflow-y-auto relative">
           {Object.keys(balizas).length === 0 && <Message text="Esta planta no tiene balizas configuradas" />}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 px-2 sm:px-4 lg:px-8 pb-4">
+          <div className="hmi-margen grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 py-4">
             {Object.values(balizas).map(b => {
               const p = getPending(b.id)
               const status = (p.status ?? b.status ?? 'none') as SemaforoStatus

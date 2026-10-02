@@ -7,8 +7,8 @@ export function Calibradores() {
   const { ambientes, activeTab, setActiveTab } = useRootData()
   
   return (
-    <div className="flex flex-col h-dvh overflow-hidden pt-4">
-			<main className="flex-1 min-h-0 overflow-hidden pb-[30px] relative">
+    <div className="flex flex-col h-dvh overflow-hidden">
+			<main className="flex-1 min-h-0 overflow-hidden relative">
 				{ambientes.map(a => (
 					<div
 						key={a.id}

@@ -33,12 +33,12 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 	}
 
 	return (
-		// Barra inferior: el mismo material que la superior (BarraSuperior), y la
-		// tira de tuneles como control segmentado de macOS, igual que el
-		// selector de nivel. Antes era una pildora con degrade azul, resplandor
-		// turquesa y seis sombras superpuestas: no se parecia a nada mas de la
-		// pantalla.
-		<header className="w-full shrink-0 px-2 sm:px-4 lg:px-8 mt-3 mb-4">
+		// Barra inferior: una franja pegada al borde de abajo, igual que la
+		// superior (BarraSuperior), con el mismo margen lateral que el
+		// contenido. La tira de tuneles es un control segmentado de macOS, como
+		// el selector de nivel, y es la unica pieza con contorno: la franja no
+		// es una tarjeta.
+		<header className="hmi-franja w-full shrink-0 border-t border-white/[0.08]">
 			{/*
 				  Flex y no grid de tres columnas fijas: con el grid, la tira de
 				  tuneles vivia en una columna "auto" que podia crecer mas que el
@@ -46,7 +46,7 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 				  la tira ocupa lo que sobra (min-w-0 para que pueda achicarse) y el
 				  desplegable nunca se pisa con ella.
 				*/}
-			<nav className="hmi-material flex items-center gap-3 w-full max-w-full px-3 py-2 rounded-xl">
+			<nav className="hmi-margen flex items-center gap-3 w-full max-w-full py-2.5">
 				{chip !== null && chip !== undefined && (
 					<div className="shrink-0">
 						<Chip label={chip?.label} variant={chip?.variant} />

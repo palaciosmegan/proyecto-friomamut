@@ -464,7 +464,32 @@
      accion principal, y el verde/rojo/ambar reservados para estados
      (ISA-101). Antes los botones eran pildoras con degrade y resplandor. */
 
-  /* Material: el fondo translucido de las barras y paneles. */
+  /* Franjas de la ventana: barra superior e inferior pegadas a los bordes,
+     como la barra de herramientas de macOS. NO son tarjetas: solo un fondo
+     apenas distinto y una linea fina contra el contenido. Antes eran
+     tarjetas flotantes con el selector adentro, que era otra tarjeta: una
+     caja dentro de otra. */
+  .hmi-franja {
+    background: rgba(6, 15, 30, 0.55);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    backdrop-filter: blur(24px) saturate(140%);
+  }
+
+  /* Margen lateral comun: el de las franjas y el del contenido, para que el
+     titulo, el dibujo y los controles de abajo arranquen y terminen en la
+     misma linea vertical. */
+  .hmi-margen {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  @media (min-width: 1024px) {
+    .hmi-margen {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+
+  /* Material: el fondo translucido de los paneles de contenido. */
   .hmi-material {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
