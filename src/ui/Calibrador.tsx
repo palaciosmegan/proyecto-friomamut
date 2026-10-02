@@ -159,7 +159,9 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 				{sensores.length === 0 ? (
 					<Message />
 				) : (
-					<div className="flex flex-1 min-h-0 flex-col hmi:flex-row gap-3 short:gap-1.5 items-stretch">
+					// Lado a lado desde 1024 px: sin "Interior/Exterior" en cada fila
+					// las tablas son mas angostas y ya entran (antes recien desde 1180).
+					<div className="flex flex-1 min-h-0 flex-col lg:flex-row gap-3 short:gap-1.5 items-stretch">
 						<SensorTable
 							sensores={left}
 							pendingChanges={pendingChanges}
