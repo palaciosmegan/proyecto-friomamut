@@ -60,7 +60,9 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
       obtenerSensores(activeTab)
         .then(data => setSensoresMap(prev => ({ ...prev, [activeTab]: data })))
         .catch(error => console.error(`[API sensores] Fallo al polling tunel ${activeTab}:`, error))
-    }, 5_000)
+      // Los sensores van segundo a segundo: es la pantalla que se mira
+      // para decidir, y cinco segundos de atraso se notan.
+    }, 1_000)
     return () => clearInterval(interval)
   }, [activeTab])
 

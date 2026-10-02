@@ -9,6 +9,7 @@ import { Legend } from '../ui/Legend'
 import { Message } from '../ui/Message'
 import { Chip } from '../ui/Chip'
 import { Nav } from '../ui/Nav'
+import { PanelTunel } from '../ui/PanelTunel'
 import { Toast } from '../ui/Toast'
 import { useCalibradorResponse } from '../hooks/useCalibradorResponse'
 import _imagenes from '../assets/imagenes_ambientes.json'
@@ -400,7 +401,14 @@ export function Tuneles() {
           />
         </div>
       )}
-      <main className="flex-1 overflow-hidden pb-[30px] relative">
+      {/*
+        El contexto va en columna a la IZQUIERDA del dibujo, como en el
+        Layout de la aplicacion: ahi es donde esta el equipo. El dibujo se
+        queda con el resto del ancho.
+      */}
+      <div className="flex-1 flex min-h-0 gap-3 px-3 pb-[30px]">
+        {activeTab !== null && <PanelTunel ambienteId={activeTab} />}
+        <main className="flex-1 min-w-0 overflow-hidden relative">
         {loaded && ambientes.length === 0 ? (
           <Message text="Sin tuneles configurados" />
         ) : (
@@ -416,7 +424,8 @@ export function Tuneles() {
               ),
           )
         )}
-      </main>
+        </main>
+      </div>
       <Nav
         TABS={ambientes}
         activeId={activeTab}
