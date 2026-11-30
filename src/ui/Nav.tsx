@@ -2,6 +2,7 @@ import type { Ambiente } from "../config/ambientes.config";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Dropdown } from "./Dropdown";
 import { Chip, type ChipProps } from "./Chip";
+import { RelojPeru } from "./RelojPeru";
 
 const ROUTES = [
 	{ value: '/', label: 'Túneles' },
@@ -38,7 +39,7 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 		// contenido. La tira de tuneles es un control segmentado de macOS, como
 		// el selector de nivel, y es la unica pieza con contorno: la franja no
 		// es una tarjeta.
-		<header className="hmi-franja w-full shrink-0 border-t border-white/[0.08]">
+		<header className="hmi-franja hmi-zoom w-full shrink-0 border-t border-white/[0.08]">
 			{/*
 				  Flex y no grid de tres columnas fijas: con el grid, la tira de
 				  tuneles vivia en una columna "auto" que podia crecer mas que el
@@ -47,6 +48,7 @@ export const Nav = ({ TABS, activeId, onSelect, hideTabs, chip }: NavProps) => {
 				  desplegable nunca se pisa con ella.
 				*/}
 			<nav className="hmi-margen flex items-center gap-3 w-full max-w-full py-2.5">
+				<RelojPeru />
 				{chip !== null && chip !== undefined && (
 					<div className="shrink-0">
 						<Chip label={chip?.label} variant={chip?.variant} />

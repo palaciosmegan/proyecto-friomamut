@@ -5,9 +5,9 @@ import { obtenerOffsets, type CalibratorOffsetMap } from './api/calibrador.api'
 import type { Ambiente } from './config/ambientes.config'
 import { RootDataContext } from './RootDataContext'
 import type { Sensor } from './types/sensor.types'
-import { obtenerBalizas, type ApiBaliza, type Semaforo } from './api/api.balizas'
 import { obtenerProcesosAmbiente, type ApiProcesoAmbiente } from './api/api.procesos'
 import { MOCK_AMBIENTE } from './mocks/tunelA.mock'
+import { obtenerBaterias, type BateriaMap } from './api/api.bateria'
 
 const conMock = (data: Ambiente[]) => (import.meta.env.DEV ? [MOCK_AMBIENTE, ...data] : data)
 
@@ -17,8 +17,8 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState(false)
   const [sensoresMap, setSensoresMap] = useState<Record<number, Sensor[]>>({})
   const [offsetsMap, setOffsetsMap] = useState<CalibratorOffsetMap>({})
-  const [balizas, setBalizas] = useState<Record<number, ApiBaliza>>({})
   const [procesosAmbiente, setProcesosAmbiente] = useState<Record<number, ApiProcesoAmbiente>>({})
+  const [baterias, setBaterias] = useState<BateriaMap>({})
 
   useEffect(() => {
     obtenerAmbientes()
@@ -81,17 +81,6 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
   }, [refreshOffsets])
 
   useEffect(() => {
-    const fetchBalizas = () => {
-      obtenerBalizas()
-        .then(data => setBalizas(Object.fromEntries(data.map(b => [b.id, b]))))
-        .catch(error => console.error('[API balizas] Fallo al cargar balizas:', error))
-    }
-    fetchBalizas()
-    const interval = setInterval(fetchBalizas, 5_000)
-    return () => clearInterval(interval)
-  }, [])
-
-  useEffect(() => {
     const fetchProcesosAmbiente = () => {
       obtenerProcesosAmbiente()
         .then(data => setProcesosAmbiente(Object.fromEntries(data.map(p => [p.tunel, p]))))
@@ -99,6 +88,19 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
     }
     fetchProcesosAmbiente()
     const interval = setInterval(fetchProcesosAmbiente, 5_000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // Node-RED lee la bateria de la base Aranet una vez por minuto: pedirla
+  // mas seguido no trae nada nuevo.
+  useEffect(() => {
+    const fetchBaterias = () => {
+      obtenerBaterias()
+        .then(setBaterias)
+        .catch(error => console.error('[API bateria] Fallo al cargar baterias:', error))
+    }
+    fetchBaterias()
+    const interval = setInterval(fetchBaterias, 60_000)
     return () => clearInterval(interval)
   }, [])
 
@@ -121,32 +123,10 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
     }))
   }, [])
 
-  const updateBalizas = useCallback((id: number, int: number | null, ext: number | null, status: Semaforo | null) => {
-    setBalizas(prev => {
-      const existing = prev[id]
-      if (!existing) return prev
-      return {
-        ...prev,
-        [id]: {
-          ...existing,
-          int: int ?? existing.int,
-          ext: ext ?? existing.ext,
-          status: status ?? existing.status,
-        }
-      }
-    })
-  }, [])
-
   const refreshSensores = useCallback((ambienteId: number) => {
     obtenerSensores(ambienteId)
       .then(data => setSensoresMap(prev => ({ ...prev, [ambienteId]: data })))
       .catch(error => console.error(`[API sensores] Fallo al refrescar tunel ${ambienteId}:`, error))
-  }, [])
-
-  const refreshBalizas = useCallback(() => {
-    obtenerBalizas()
-      .then(data => setBalizas(Object.fromEntries(data.map(b => [b.id, b]))))
-      .catch(error => console.error('[API balizas] Fallo al cargar balizas:', error))
   }, [])
 
   return (
@@ -161,10 +141,8 @@ export function RootDataProvider({ children }: { children: React.ReactNode }) {
       updateOffset,
       refreshOffsets,
       refreshSensores,
-      balizas,
-      updateBalizas,
-      refreshBalizas,
       procesosAmbiente,
+      baterias,
     }}>
       {children}
     </RootDataContext.Provider>

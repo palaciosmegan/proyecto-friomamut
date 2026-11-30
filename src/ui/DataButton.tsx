@@ -49,15 +49,20 @@ const ROTULO_CORTO: Record<string, string> = {
 // "119.7" con la unidad "mil m3/h". Seis cifras no entran en una tarjeta de
 // la franja del evaporador.
 const MIL = 10000
+// El Layout muestra 1 decimal CORTADO, no redondeado: 12.37 -> 12.3, igual
+// que lo que se manda a Mamut. La API trae 2 porque el calibrador los usa.
+function cortar1(valor: number) {
+  return (Math.trunc(Number((valor * 10).toFixed(6))) / 10).toFixed(1)
+}
 function formatear(valor: number) {
-  if (Math.abs(valor) >= MIL) return (valor / 1000).toFixed(1)
-  return Number.isInteger(valor) && valor > 10 ? String(valor) : valor.toFixed(1)
+  if (Math.abs(valor) >= MIL) return cortar1(valor / 1000)
+  return Number.isInteger(valor) && valor > 10 ? String(valor) : cortar1(valor)
 }
 
 function isInNormalRange(value: number | null, id: string) {
   if (value === null) return false
   if (id.substring(0, 1) === "A") return true
-  else if (value < -30 || value > 30) return false
+  else if (value < -50 || value > 50) return false
   else return true
 }
 
@@ -123,7 +128,7 @@ export const DataButton = memo(({
             'shrink-0 text-[0.7rem] md:text-xs lg:text-sm xl:text-base font-bold tabular-nums leading-none',
             habilitado ? 'text-white' : 'text-[#c7c7c7]'
           )}>
-            {valor.toFixed(1)}
+            {cortar1(valor)}
           </span>
         ) : (
           <IconPlug className="shrink-0 text-[#c7c7c7] text-xs lg:text-sm" />

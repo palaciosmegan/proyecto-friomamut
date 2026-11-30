@@ -127,7 +127,7 @@ export const Dropdown = ({ value, options, onChange, className }: DropdownProps)
               aria-selected={o.value === value}
               onClick={() => handleSelect(o.value)}
               className={clsx(
-                'flex items-center gap-2 cursor-pointer pl-2 pr-4 py-1.5 rounded-[6px] text-[13px] transition-colors',
+                'flex items-center gap-2 cursor-pointer pl-2.5 pr-5 py-2 rounded-[8px] text-[16px] transition-colors',
                 'hover:bg-[#0a84ff] hover:text-white',
                 o.value === value ? 'text-white font-medium' : 'text-white/80',
               )}

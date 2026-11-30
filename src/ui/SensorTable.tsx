@@ -3,10 +3,12 @@ import { Toggle } from "./Toggle"
 import type { Sensor } from "../types/sensor.types"
 import { NumberInput } from "./NumberInput"
 import type { PendingChange } from "../types/ui-types"
+import { claveBateria, type Bateria, type BateriaMap } from "../api/api.bateria"
 
 interface SensorTableProps {
   sensores: Sensor[]
   pendingChanges: Record<string, PendingChange>
+  baterias?: BateriaMap
   onOffsetChange?: (codigoLectura: string, value: number) => void
   onVisibilidadChange?: (codigoLectura: string) => void
   autoCalibrated?: Set<string>
@@ -28,7 +30,45 @@ const getDisplayName = (sensor: Sensor) => {
     'S' + sensorName.split('S')[1].replace(/^0+(?!$)/, '')
 }
 
-export const SensorTable = memo(({ sensores, pendingChanges, onOffsetChange, onVisibilidadChange, autoCalibrated, onAutocalibrar, unidad }: SensorTableProps) => {
+// Bateria al costado del nombre de la sonda (Pedro, 22/10/2026). La clave es
+// la misma que la calibracion: el tunel de lectura del sensor (un prestado
+// va con el de SU tunel) y su registro. Rojo hasta el 15 % (bateriaAlertaPct
+// de la configuracion de balizas), amarillo hasta el 30 %: en un HMI el color
+// se guarda para lo que pide atencion. Sin dato -> raya.
+const BATERIA_ROJA = 15
+const BATERIA_AMARILLA = 30
+
+const bateriaDe = (sensor: Sensor, baterias?: BateriaMap): Bateria | undefined => {
+  if (!baterias || sensor.registroSensor === undefined) return undefined
+  return baterias[claveBateria(sensor.registroAmbienteLectura ?? sensor.registroAmbiente, sensor.registroSensor)]
+}
+
+const horaCorta = (iso: string | null) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+const CeldaBateria = ({ bateria }: { bateria?: Bateria }) => {
+  if (!bateria || bateria.pct === null) {
+    return <span className="text-white/30" title="Sin dato de batería">—</span>
+  }
+  const pct = bateria.pct
+  const color = pct <= BATERIA_ROJA ? '#ef4444' : pct <= BATERIA_AMARILLA ? '#eab308' : 'rgba(255,255,255,0.7)'
+  const titulo = `Batería ${pct} % · dato de las ${horaCorta(bateria.t)}${bateria.fallas ? ` · ${bateria.fallas} lectura(s) sin dato desde entonces` : ''}`
+  return (
+    <span className="inline-flex items-center gap-1.5 tabular-nums" title={titulo} style={{ color }}>
+      {/* Pila: el cuerpo se llena segun el porcentaje. */}
+      <span aria-hidden="true" className="relative inline-block w-5 h-2.5 rounded-[3px] border" style={{ borderColor: color }}>
+        <span className="absolute left-[1px] top-[1px] bottom-[1px] rounded-[1px]" style={{ width: `calc(${Math.max(4, pct)}% - 2px)`, backgroundColor: color }} />
+        <span className="absolute -right-[3px] top-1/2 -translate-y-1/2 w-[2px] h-1 rounded-r-sm" style={{ backgroundColor: color }} />
+      </span>
+      <span className="text-[12px] font-medium">{pct} %</span>
+    </span>
+  )
+}
+
+export const SensorTable = memo(({ sensores, pendingChanges, baterias, onOffsetChange, onVisibilidadChange, autoCalibrated, onAutocalibrar, unidad }: SensorTableProps) => {
   const getChange = (sensor: Sensor): PendingChange =>
     pendingChanges[sensor.codigoLectura] ?? { offset: 0, visibilidad: true }
 
@@ -49,8 +89,8 @@ export const SensorTable = memo(({ sensores, pendingChanges, onOffsetChange, onV
       <table className="border-collapse w-fit h-full">
         <thead>
           <tr className="border-b border-white/[0.08]">
-            {['', cabecera, 'Corrección', 'Temperatura', 'Auto'].map(col => (
-              <th key={col} className="py-2 short:py-0.5 text-center text-[11px] font-medium tracking-wider uppercase text-white/45">
+            {['', cabecera, 'Batería', 'Corrección', 'Temperatura', 'Auto'].map(col => (
+              <th key={col} className="px-2 py-2 short:py-0.5 text-center text-[11px] font-medium tracking-wider uppercase text-white/45">
                 {col}
               </th>
             ))}
@@ -73,18 +113,23 @@ export const SensorTable = memo(({ sensores, pendingChanges, onOffsetChange, onV
                       {getDisplayName(sensor)}
                     </label>
                   </td>
+                  <td className="px-2 py-1 short:py-0.5 text-center whitespace-nowrap">
+                    <CeldaBateria bateria={bateriaDe(sensor, baterias)} />
+                  </td>
                   <td className="py-1 short:py-0.5 align-middle">
                     <div className="flex justify-center items-center gap-2">
                       <NumberInput
                         id={sensor.id}
                         value={change.offset}
+                        step={0.01}
+                        editable
                         unit={unidad}
                         onChange={val => onOffsetChange?.(sensor.codigoLectura, val)}
                       />
                     </div>
                   </td>
                   <td className="text-center py-1 short:py-0.5 px-3 text-sm font-mono text-[var(--color-text-primary)] tabular-nums">
-                    {sensor.valor != null ? sensor.valor.toFixed(1) : '—'} {unidad}
+                    {sensor.valor != null ? sensor.valor.toFixed(2) : '—'} {unidad}
                   </td>
                   <td className="py-1 short:py-0.5 text-center">
                     <button

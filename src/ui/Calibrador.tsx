@@ -14,7 +14,7 @@ interface CalibradorProps {
 }
 
 export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
-	const { ambientes, sensoresMap, offsetsMap, updateOffset, refreshOffsets, refreshSensores } = useRootData()
+	const { ambientes, sensoresMap, offsetsMap, updateOffset, refreshOffsets, refreshSensores, baterias } = useRootData()
 	// "TUNEL 06" -> "Túnel 06": es el titulo de la barra.
 	const titulo = (ambientes.find(a => a.id === ambienteId)?.label ?? '').replace(/^t[uú]nel\s*/i, 'Túnel ')
 	const sensores = useMemo(() => sensoresMap[ambienteId] ?? [], [sensoresMap, ambienteId])
@@ -82,6 +82,44 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 		setAutoCalibrated(prev => new Set(prev).add(codigoLectura))
 	}, [offsetsMap, ambienteId])
 
+	// Las sondas de la tabla (posiciones 1-99). Las tarjetas de contexto
+	// (101+) no se calibran.
+	const calibrables = useMemo(
+		() => sensores.filter(s => s.posicion < 100 && s.registroSensor !== undefined),
+		[sensores],
+	)
+
+	// Reset: todas las correcciones del tunel a 0. Igual que el resto, solo
+	// queda pendiente: se aplica recien con "Guardar registro".
+	const handleResetCero = useCallback(() => {
+		setPendingChanges(prev => {
+			const next = { ...prev }
+			calibrables.forEach(s => {
+				next[s.codigoLectura] = { visibilidad: prev[s.codigoLectura]?.visibilidad ?? true, offset: 0 }
+			})
+			return next
+		})
+		setAutoCalibrated(new Set())
+	}, [calibrables])
+
+	// El "auto calibrar" de cada fila, para todas las sondas con lectura a la
+	// vez. Las que no tienen lectura quedan como estaban.
+	const handleAutocalibrarTodos = useCallback(() => {
+		const conLectura = calibrables.filter(s => s.valor != null)
+		const guardados = offsetsMap[ambienteId] ?? {}
+		setPendingChanges(prev => {
+			const next = { ...prev }
+			conLectura.forEach(s => {
+				next[s.codigoLectura] = {
+					visibilidad: prev[s.codigoLectura]?.visibilidad ?? true,
+					offset: (guardados[s.codigoLectura] ?? 0) - (s.valor as number),
+				}
+			})
+			return next
+		})
+		setAutoCalibrated(new Set(conLectura.map(s => s.codigoLectura)))
+	}, [calibrables, offsetsMap, ambienteId])
+
 	const handleVisibilidadChange = useCallback((codigoLectura: string) => {
 		setPendingChanges(prev => ({
 			...prev,
@@ -93,7 +131,6 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 		// Solo las sondas de la tabla. Las tarjetas de contexto (SETPOINT,
 		// RETORNO, HR, ICAD) van en las posiciones 101+ y no se calibran: un
 		// offset ahi cambiaria, por ejemplo, el setpoint que se guarda.
-		const calibrables = sensores.filter(s => s.posicion < 100 && s.registroSensor !== undefined)
 		const changed = calibrables.filter(s =>
 			(pendingChanges[s.codigoLectura]?.offset ?? 0) !== (offsetsMap[ambienteId]?.[s.codigoLectura] ?? 0)
 		)
@@ -124,7 +161,7 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 		})
 
 		setShowModal(false)
-	}, [sensores, pendingChanges, offsetsMap, ambienteId, updateOffset, refreshOffsets, refreshSensores, wrapFunction])
+	}, [calibrables, pendingChanges, offsetsMap, ambienteId, updateOffset, refreshOffsets, refreshSensores, wrapFunction])
 
 	const left = sensores.filter(s => s.posicion % 2 !== 0 && s.posicion < 100)
 	const right = sensores.filter(s => s.posicion % 2 === 0 && s.posicion < 100)
@@ -136,23 +173,44 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 		return pendingOffset !== savedOffset || pendingVis !== true
 	})
 
+	const todoEnCero = calibrables.every(s => (pendingChanges[s.codigoLectura]?.offset ?? 0) === 0)
+	const algunaConLectura = calibrables.some(s => s.valor != null)
+
 	return (
 		<>
 			<div className="flex h-full flex-col">
-				{/* Las acciones van en la barra, como en una ventana de macOS:
-				    la principal (Guardar registro) en azul y al final. */}
+				{/* Las acciones van en la barra, como en una ventana de macOS,
+				    en dos grupos separados por una linea: primero las que preparan
+				    cambios en todo el tunel (Reset, Autocalibrar), despues las que
+				    resuelven esos cambios (Descartar, y Guardar en azul al final).
+				    Palabras cortas (Pedro, 22/10/2026); el detalle va en el
+				    tooltip. Cada grupo no se parte: en pantallas angostas baja el
+				    grupo entero de linea. */}
 				<BarraSuperior
 					titulo={titulo}
 					subtitulo={`Calibración de sondas · ${left.length + right.length} sondas`}
 					derecha={
-						<>
-							<button type="button" onClick={handleReset} disabled={!hasChanges} className="btn btn-secondary">
-								Descartar cambios
-							</button>
-							<button type="button" onClick={() => setShowModal(true)} className="btn btn-primary">
-								Guardar registro
-							</button>
-						</>
+						<div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+							<div className="flex items-center gap-2">
+								<button type="button" onClick={handleResetCero} disabled={todoEnCero} className="btn btn-secondary" title="Pone en 0 la corrección de todas las sondas del túnel">
+									Reset
+								</button>
+								<button type="button" onClick={handleAutocalibrarTodos} disabled={!algunaConLectura} className="btn btn-secondary" title="Lleva a 0 °C la lectura de todas las sondas con dato">
+									Autocalibrar
+								</button>
+							</div>
+							{/* Solo en pantalla ancha: cuando los grupos bajan de linea, la
+							    raya quedaba colgando al final del primero. */}
+							<span aria-hidden="true" className="hidden lg:block w-px h-6 bg-white/[0.12]" />
+							<div className="flex items-center gap-2">
+								<button type="button" onClick={handleReset} disabled={!hasChanges} className="btn btn-secondary" title="Vuelve a lo que está guardado">
+									Descartar
+								</button>
+								<button type="button" onClick={() => setShowModal(true)} className="btn btn-primary" title="Aplica y registra la calibración">
+									Guardar
+								</button>
+							</div>
+						</div>
 					}
 				/>
 				<div className="hmi-margen flex flex-1 min-h-0 flex-col py-4">
@@ -165,6 +223,7 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 						<SensorTable
 							sensores={left}
 							pendingChanges={pendingChanges}
+							baterias={baterias}
 							onOffsetChange={handleOffsetChange}
 							onVisibilidadChange={handleVisibilidadChange}
 							autoCalibrated={autoCalibrated}
@@ -174,6 +233,7 @@ export const Calibrador = memo(({ ambienteId }: CalibradorProps) => {
 						<SensorTable
 							sensores={right}
 							pendingChanges={pendingChanges}
+							baterias={baterias}
 							onOffsetChange={handleOffsetChange}
 							onVisibilidadChange={handleVisibilidadChange}
 							autoCalibrated={autoCalibrated}

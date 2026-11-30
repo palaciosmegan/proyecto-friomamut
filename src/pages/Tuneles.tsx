@@ -85,6 +85,30 @@ const G_POSICIONES: Record<number, string> = {
   106: "4/3",
 };
 
+// Pisco PT (variante 'P'): la imagen del tunel doble (G) con la grilla de
+// conf_mapa_sensores de PT (Node-RED, pestana System): 8 pallets por lado y
+// 4 filas de 8. Arriba el lado IZQ (EXT afuera = pares 2..16, INT adentro =
+// impares 1..15), abajo el DER (INT adentro = impares 17..31, EXT afuera =
+// pares 18..32), P1..P8 de izquierda a derecha, como el viewer viejo de PT.
+// La G tiene 16 posiciones de a dos columnas: las sondas 17..32 de PT
+// quedaban fuera de la imagen (18/11/2026).
+const P_POSICIONES: Record<number, string> = (() => {
+  const pos: Record<number, string> = {}
+  for (let p = 1; p <= 32; p++) {
+    const lado = p <= 16 ? 0 : 1
+    const n = p - 16 * lado
+    const col = 1 + Math.ceil(n / 2)
+    const ext = n % 2 === 0
+    const fila = lado === 0 ? (ext ? 2 : 3) : (ext ? 6 : 5)
+    pos[p] = `${fila}/${col}`
+  }
+  for (const k of [101, 102, 103, 104, 105, 106]) pos[k] = G_POSICIONES[k]
+  return pos
+})()
+
+// Variantes que usan la imagen de otra.
+const IMAGEN_DE: Record<string, string> = { P: 'G' }
+
 const H_POSICIONES: Record<number, string> = {
   1: "5/11",
   2: "6/11",
@@ -150,6 +174,7 @@ const H_AJUSTES: Record<number, React.CSSProperties> = {
 const IMAGEN_RATIO: Record<string, string> = {
   A: '1464 / 500',
   G: '800 / 500',
+  P: '800 / 500',
   H: '2117 / 743',
 }
 
@@ -161,6 +186,7 @@ const GRID_CONFIG: Record<string, { columns: string; rows: string; posiciones: R
   E: { columns: '3.3fr repeat(8, 1fr) 2.7fr', rows: 'repeat(7, 1fr)', posiciones: DEFAULT_POSICIONES },
   F: { columns: '3.3fr repeat(8, 1fr) 2.7fr', rows: 'repeat(7, 1fr)', posiciones: DEFAULT_POSICIONES },
   G: { columns: '1.2fr repeat(8, 1fr) 1.35fr', rows: '1fr 1fr 1fr 2.2fr 1fr 1fr 1fr', posiciones: G_POSICIONES },
+  P: { columns: '1.2fr repeat(8, minmax(0, 1fr)) 1.35fr', rows: '1fr 1fr 1fr 2.2fr 1fr 1fr 1fr', posiciones: P_POSICIONES },
   // minmax(0, ...) y no fr pelado: un fr solo no deja que la pista sea mas
   // chica que su contenido, asi que una tarjeta ancha agrandaba su columna
   // y corria todos los pallets respecto del dibujo. Con minmax(0, ...) las
@@ -225,7 +251,7 @@ const getGridPos = (posicion: number, imageVariant: string): React.CSSProperties
   return {
     gridRow: row,
     gridColumn: col,
-    justifySelf: imageVariant !== 'G' && (posicion === 103 || posicion === 106) ? 'center' : undefined,
+    justifySelf: imageVariant !== 'G' && imageVariant !== 'P' && (posicion === 103 || posicion === 106) ? 'center' : undefined,
   }
 }
 
@@ -406,8 +432,8 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
         }}
       >
         <img
-          src={imagenes.find((imagen) => imagen.variante === imageVariant)?.imagen}
-          alt={imagenes.find((imagen) => imagen.variante === imageVariant)?.nombre}
+          src={imagenes.find((imagen) => imagen.variante === (IMAGEN_DE[imageVariant] ?? imageVariant))?.imagen}
+          alt={imagenes.find((imagen) => imagen.variante === (IMAGEN_DE[imageVariant] ?? imageVariant))?.nombre}
           decoding='async'
           className='rotate-180 w-full h-full object-fill -z-1'
           style={{ gridRow: '1 / -1', gridColumn: '1 / -1' }}

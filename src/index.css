@@ -469,6 +469,12 @@
      apenas distinto y una linea fina contra el contenido. Antes eran
      tarjetas flotantes con el selector adentro, que era otra tarjeta: una
      caja dentro de otra. */
+  /* Barras, menus y botones un 25% mas grandes (pedido de planta, 13/10).
+     Zoom y no rem: el plano del tunel y Calibradores quedan como estaban. */
+  .hmi-zoom {
+    zoom: 1.25;
+  }
+
   .hmi-franja {
     background: rgba(6, 15, 30, 0.55);
     -webkit-backdrop-filter: blur(24px) saturate(140%);
@@ -794,6 +800,15 @@
   }
   .animate-pulse-green {
     animation: pulse-green 2s ease-in-out infinite;
+  }
+  /* Baliza parpadeando: un segundo prendida y uno apagada, igual que la
+     torre (Node-RED alterna la palabra del PLC cada segundo). */
+  .baliza-parpadeo {
+    animation: baliza-parpadeo 2s steps(1, end) infinite;
+  }
+  @keyframes baliza-parpadeo {
+    0% { opacity: 1; }
+    50% { opacity: 0.15; }
   }
 
   .delay-1 {
