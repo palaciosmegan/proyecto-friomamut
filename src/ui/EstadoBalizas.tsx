@@ -354,7 +354,11 @@ export const EstadoBalizas = () => {
   const tx = TEXTOS[datos?.segundaEtapa === 'set' ? 'set' : 'inversion']
 
   const cargar = useCallback(() => obtenerEstadoBalizas()
-    .then(d => { setDatos(d); setAhora(Date.now()); setError(null) })
+    // La hora es la del R5 (d.generado) y no la del navegador: los tiempos
+    // que manda (hastaMs de las pruebas, desde de cada fase) son de su reloj,
+    // y los R5 de Prosembra van atrasados unos minutos (30/11/2026: MP 3,5
+    // min). Con el reloj del navegador una prueba de 2 min ya parecia vencida.
+    .then(d => { setDatos(d); setAhora(Date.parse(d.generado) || Date.now()); setError(null) })
     .catch(e => { setError(e instanceof Error ? e.message : 'Sin conexión con Node-RED') }), [])
 
   useEffect(() => {
