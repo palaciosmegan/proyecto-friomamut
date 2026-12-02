@@ -9,6 +9,31 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo
 	activarDemoBalizas()
 }
 
+// Zoom automatico (02/12/2026): en la pantalla Weintek de Pisco MP habia que
+// poner el navegador al 75 % para que no se encimaran las tarjetas. El HMI
+// esta pensado para 1600x900 o mas; si la ventana es mas chica se achica todo
+// en la misma proporcion, como el zoom del navegador. ?zoom=0.75 lo fija a mano
+// (queda guardado en ese navegador; ?zoom=auto vuelve al automatico).
+const REF_ANCHO = 1600, REF_ALTO = 900
+function zoomFijo(): number | null {
+	try {
+		const q = new URLSearchParams(window.location.search).get('zoom')
+		if (q === 'auto') localStorage.removeItem('hmi-zoom')
+		else if (q && Number(q) >= 0.3 && Number(q) <= 2) localStorage.setItem('hmi-zoom', q)
+		const g = Number(localStorage.getItem('hmi-zoom'))
+		return g >= 0.3 && g <= 2 ? g : null
+	} catch { return null }
+}
+function ajustarZoom() {
+	const z = zoomFijo() ?? Math.min(1, window.innerWidth / REF_ANCHO, window.innerHeight / REF_ALTO)
+	const r = Math.round(z * 100) / 100
+	document.documentElement.style.zoom = String(r)
+	document.documentElement.style.setProperty('--hmi-zoom', String(r))
+	document.documentElement.dataset.ventana = window.innerWidth + 'x' + window.innerHeight + ' zoom ' + r
+}
+ajustarZoom()
+window.addEventListener('resize', ajustarZoom)
+
 createRoot(document.getElementById('root')!).render(
 	<StrictMode>
 		<App />

@@ -927,3 +927,10 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Zoom automatico (main.tsx, 02/12/2026): con zoom en <html>, 100dvh quedaria
+   achicado y sobraria una franja abajo. Fuera de @layer para ganarle a la
+   utilidad h-dvh de Tailwind. */
+html .h-dvh {
+  height: calc(100dvh / var(--hmi-zoom, 1));
+}
