@@ -30,12 +30,15 @@ const ROTULO_CONTEXTO: Record<string, string> = {
   A10: 'ΔP VEN.',
   A11: 'ΔP PALLET',
   A12: 'ESTADO',
+  // Promedio de pulpa del tunel (02/12/2026): no es un sensor, lo calcula el HMI.
+  APP: 'PROM. PULPA',
 }
 
 // Version corta, para cuando la franja del evaporador va en dos columnas
 // y la pantalla es chica. Son las abreviaturas del catalogo de sensores.
 const ROTULO_CORTO: Record<string, string> = {
   A01: 'AMB.',
+  APP: 'PROM.',
   A02: 'RET.',
   A07: 'SETP.',
   A08: 'HR',

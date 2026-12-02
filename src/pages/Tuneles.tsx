@@ -1,4 +1,7 @@
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { obtenerResumen } from '../api/resumen.api'
+import { obtenerEstadoBalizas, type EstadoMaquina } from '../api/api.balizasMaquina'
+import { nombreEtapa } from '../ui/EstadoBalizas'
 import { actualizarSensorActivo } from '../api/sensores.api'
 import type { Ambiente } from '../config/ambientes.config'
 import { useRootData } from '../RootDataContext'
@@ -161,6 +164,16 @@ const H_POSICIONES: Record<number, string> = {
   103: "5/1",
   104: "6/1",
 };
+
+// Celdas del dibujo para SETPOINT (A07, solo si el tunel no lo trae como
+// sonda) y PROM. PULPA (APP), 02/12/2026. A..F: en el recuadro izquierdo,
+// entre P. VEN., RETORNO y CAUDAL. G y P: setpoint arriba y promedio abajo,
+// sobre los pallets del medio sin sondas.
+const CELDA_EXTRA: Record<string, Record<string, string>> = {
+  A: { A07: '3 / 1', APP: '5 / 1' }, B: { A07: '3 / 1', APP: '5 / 1' }, C: { A07: '3 / 1', APP: '5 / 1' }, D: { A07: '3 / 1', APP: '5 / 1' }, E: { A07: '3 / 1', APP: '5 / 1' }, F: { A07: '3 / 1', APP: '5 / 1' },
+  G: { A07: '2 / 5 / 4 / 7', APP: '5 / 5 / 7 / 7' },
+  P: { A07: '2 / 5 / 4 / 7', APP: '5 / 5 / 7 / 7' },
+}
 
 // Ajustes de estilo puntuales por posición, aplicados sobre la celda
 const H_AJUSTES: Record<number, React.CSSProperties> = {
@@ -393,8 +406,42 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
     return [...grupos]
   }, [sensores, hayNivel2, vista, grillaDoble])
 
+  // Promedio de pulpa (pedido de Ica y Prosembra, 02/12/2026): sondas de
+  // pallet (posicion < 100) habilitadas y con dato, de todos los niveles. Va
+  // como una tarjeta de contexto mas (id A.., no se habilita ni deshabilita).
+  const promedio = useMemo((): Sensor | null => {
+    const vals = sensores.filter(s => s.posicion < 100 && s.habilitado && typeof s.valor === 'number' && Number.isFinite(s.valor)).map(s => s.valor as number)
+    if (!vals.length) return null
+    return { id: 'APP', codigoLectura: 'APP', registroAmbiente: ambiente.id, environmentAbbreviation: '', orientation: 'EXT',
+      posicion: 109, habilitado: true, active: true, unidad: '°C', valor: Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 }
+  }, [sensores, ambiente.id])
+
+  // Setpoint (02/12/2026): Ica lo manda como sensor A07; Prosembra no, pero su
+  // /resumen lo trae (TxxN_SET del PLC). Si falta el A07 se pide el resumen.
+  const tieneSetpoint = sensores.some(s => s.id === 'A07')
+  const [setpointResumen, setSetpointResumen] = useState<number | null>(null)
+  useEffect(() => {
+    if (tieneSetpoint) return
+    let vivo = true
+    const cargar = () => obtenerResumen(ambiente.id).then(r => { if (vivo) setSetpointResumen(r.setpoint) }).catch(() => { if (vivo) setSetpointResumen(null) })
+    cargar()
+    const id = setInterval(cargar, 10000)
+    return () => { vivo = false; clearInterval(id) }
+  }, [ambiente.id, tieneSetpoint])
+  const setpoint = useMemo((): Sensor | null => (tieneSetpoint || setpointResumen === null ? null : {
+    id: 'A07', codigoLectura: 'A07', registroAmbiente: ambiente.id, environmentAbbreviation: '', orientation: 'EXT',
+    posicion: 107, habilitado: true, active: true, unidad: '°C', valor: setpointResumen }), [tieneSetpoint, setpointResumen, ambiente.id])
+  const extras = [setpoint, promedio].filter((s): s is Sensor => s !== null)
+
   const aire = sensoresPorPosicion.filter(([, g]) => g.posicion > 100 && g.posicion < 110)
   const equipo = sensoresPorPosicion.filter(([, g]) => g.posicion > 110 && g.posicion < 120)
+  // H: el promedio va en la franja del evaporador, en la columna mas corta.
+  if (ambientSensorsAreColumnStyle) {
+    for (const s of extras) {
+      const celda: (typeof aire)[number] = [s.id, { posicion: s.posicion, nivel: 1, sensores: [s] }]
+      if (equipo.length > 0 && equipo.length < aire.length) equipo.push(celda); else aire.push(celda)
+    }
+  }
   const franjaDoble = aire.length > 0 && equipo.length > 0
 
   // Rotulos INT/EXT a la derecha del dibujo. En la grilla doble cada uno
@@ -406,7 +453,7 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
   }
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center">
+    <div className="relative w-full h-full flex flex-col items-center justify-center">
       {response !== null && (
         <Toast key={toastKey} message={response.message} variant={response.ok ? 'success' : 'error'} callback={clearMessage} />
       )}
@@ -422,6 +469,7 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
         sigue encima del dibujo porque comparte el mismo contenedor: al
         escalarse los dos juntos, cada sonda se queda sobre su pallet.
       */}
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
       <div
         className="grid max-w-full max-h-full place-items-center items-stretch"
         style={{
@@ -431,6 +479,12 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
           gridTemplateColumns: GRID_CONFIG[imageVariant]?.columns,
         }}
       >
+        {!ambientSensorsAreColumnStyle && extras.filter(s => CELDA_EXTRA[imageVariant]?.[s.id]).map(s => (
+          // Dentro del plano, en un lugar libre del dibujo (la H los lleva en la franja del evaporador).
+          <div key={s.id} className="z-10 self-center justify-self-center" style={{ gridArea: CELDA_EXTRA[imageVariant][s.id] }}>
+            <SensorPin sensor={s} onToggle={handleToggle} imageVariant={imageVariant} />
+          </div>
+        ))}
         <img
           src={imagenes.find((imagen) => imagen.variante === (IMAGEN_DE[imageVariant] ?? imageVariant))?.imagen}
           alt={imagenes.find((imagen) => imagen.variante === (IMAGEN_DE[imageVariant] ?? imageVariant))?.nombre}
@@ -495,6 +549,7 @@ const TunelesPanel = memo(({ ambiente, imageVariant, vista }: TunelesPanelProps)
           </>
         )}
       </div>
+      </div>
     </div>
   )
 })
@@ -510,6 +565,19 @@ export function Tuneles() {
   const hayNivel2 = activeTab !== null && (sensoresMap[activeTab] ?? []).some(s => s.nivel === 2)
   const estadoTunel = activeTab !== null ? (sensoresMap[activeTab] ?? []).find(s => s.id === 'A12')?.valor : undefined
   const codigoProceso = activeTab !== null ? procesosAmbiente[activeTab]?.codigoProceso ?? null : null
+
+  // Etapa del tunel segun la maquina de balizas de Node-RED (02/12/2026). El
+  // id del ambiente es el numero de tunel de la maquina. Sin maquina, nada.
+  const [maquina, setMaquina] = useState<EstadoMaquina | null>(null)
+  useEffect(() => {
+    let vivo = true
+    const cargar = () => obtenerEstadoBalizas().then(d => { if (vivo) setMaquina(d) }).catch(() => { if (vivo) setMaquina(null) })
+    cargar()
+    const id = setInterval(cargar, 5000)
+    return () => { vivo = false; clearInterval(id) }
+  }, [])
+  const tunelMaquina = activeTab !== null ? maquina?.tuneles.find(x => x.tunel === activeTab) : undefined
+  const etapa = tunelMaquina ? nombreEtapa(tunelMaquina.estado, maquina?.segundaEtapa) : null
 
   // "TUNEL 06" -> "Túnel 06": es un titulo, no un rotulo.
   const etiqueta = ambientes.find(a => a.id === activeTab)?.label ?? ''
@@ -545,7 +613,26 @@ export function Tuneles() {
             </>
           }
           centro={hayNivel2 && <SelectorNivel value={vista} onChange={setVista} />}
-          derecha={estadoTunel != null && <DatoBarra rotulo="Estado del túnel" valor={textoEstadoTunel(estadoTunel)} />}
+          derecha={
+            <>
+              {/* Un solo bloque (02/12/2026): la etapa del proceso (maquina de balizas)
+                  manda; el estado del equipo (registro 51 del PLC) va debajo, chico,
+                  para que no compitan dos "estados" en la barra. */}
+              {(etapa || estadoTunel != null) && (
+                <DatoBarra
+                  rotulo={etapa ? "Etapa del proceso" : "Equipo"}
+                  valor={
+                    <span className="flex flex-col items-end">
+                      <span>{etapa ?? textoEstadoTunel(estadoTunel as number)}</span>
+                      {etapa && estadoTunel != null && (
+                        <span className="text-[11px] font-medium text-white/50">Equipo: {textoEstadoTunel(estadoTunel)}</span>
+                      )}
+                    </span>
+                  }
+                />
+              )}
+            </>
+          }
         />
       )}
       <main className="flex-1 overflow-hidden relative">

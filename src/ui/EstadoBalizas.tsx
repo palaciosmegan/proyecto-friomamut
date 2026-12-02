@@ -340,6 +340,10 @@ const Tarjeta = ({ tx, luzPlc, t, onSaltar, onLuz, probando, plc, prueba, ahora,
   )
 }
 
+// Nombre de la etapa para otras pantallas (barra superior de Tuneles).
+export const nombreEtapa = (estado: EstadoBaliza, segundaEtapa?: 'inversion' | 'set') =>
+  TEXTOS[segundaEtapa === 'set' ? 'set' : 'inversion'].nombre[estado] ?? estado
+
 export const EstadoBalizas = () => {
   const [datos, setDatos] = useState<EstadoMaquina | null>(null)
   const [error, setError] = useState<string | null>(null)
