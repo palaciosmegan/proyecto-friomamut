@@ -14,7 +14,7 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo
 // esta pensado para 1600x900 o mas; si la ventana es mas chica se achica todo
 // en la misma proporcion, como el zoom del navegador. ?zoom=0.75 lo fija a mano
 // (queda guardado en ese navegador; ?zoom=auto vuelve al automatico).
-const REF_ANCHO = 1600, REF_ALTO = 900
+const REF_ANCHO = 1600, REF_ALTO = 900, ZOOM_MAX = 1.2
 function zoomFijo(): number | null {
 	try {
 		const q = new URLSearchParams(window.location.search).get('zoom')
@@ -25,7 +25,9 @@ function zoomFijo(): number | null {
 	} catch { return null }
 }
 function ajustarZoom() {
-	const z = zoomFijo() ?? Math.min(1, window.innerWidth / REF_ANCHO, window.innerHeight / REF_ALTO)
+	// Tambien agranda hasta ZOOM_MAX en pantallas grandes (pedido de Ica, 03/12/2026:
+	// en 1920x1080 queda al 120 %).
+	const z = zoomFijo() ?? Math.min(ZOOM_MAX, window.innerWidth / REF_ANCHO, window.innerHeight / REF_ALTO)
 	const r = Math.round(z * 100) / 100
 	document.documentElement.style.zoom = String(r)
 	document.documentElement.style.setProperty('--hmi-zoom', String(r))
