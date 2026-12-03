@@ -64,6 +64,16 @@ const CeldaBateria = ({ bateria }: { bateria?: Bateria }) => {
         <span className="absolute -right-[3px] top-1/2 -translate-y-1/2 w-[2px] h-1 rounded-r-sm" style={{ backgroundColor: color }} />
       </span>
       <span className="text-[12px] font-medium">{pct} %</span>
+      {/* Senal de radio (RSSI) de la sonda, si Node-RED la lee (Ica desde 03/12/2026). */}
+      {typeof bateria.senal === 'number' && (
+        <span
+          className="text-[11px] font-medium"
+          title={`Señal ${bateria.senal} dBm · dato de las ${horaCorta(bateria.tSenal ?? null)}`}
+          style={{ color: bateria.senal < -105 ? '#ef4444' : bateria.senal < -95 ? '#eab308' : 'rgba(255,255,255,0.55)' }}
+        >
+          · {bateria.senal} dBm
+        </span>
+      )}
     </span>
   )
 }
