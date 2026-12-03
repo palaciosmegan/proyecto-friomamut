@@ -18,9 +18,6 @@ export type Bateria = {
   t: string | null
   // Lecturas seguidas sin dato desde el ultimo bueno.
   fallas: number
-  // Senal de radio (RSSI, dBm) y su hora, si el sitio la lee (Ica y Prosembra).
-  senal?: number
-  tSenal?: string
 }
 
 export type BateriaMap = Record<string, Bateria>
