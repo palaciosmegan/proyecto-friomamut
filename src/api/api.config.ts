@@ -6,7 +6,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim()
 // sin depender del Referer (20/11/2026).
 function prefijoDeLaPagina() {
   if (typeof window === 'undefined') return ''
-  return window.location.pathname.replace(/\/[^/]*$/, '')
+  // Ica lo sirve en /hmi/ (con barra, nginx): sin esto pedia /hmi/api/..., que
+  // nginx contesta con el index.html (03/12/2026).
+  const p = window.location.pathname
+  const i = p.search(/\/hmi(\/|$)/)
+  return i >= 0 ? p.slice(0, i) : p.replace(/\/[^/]*$/, '')
 }
 
 export function getApiUrl(endpoint: string) {
